@@ -89,6 +89,16 @@ export function offer(factory, sets, id, name, starts = () => true) {
 }
 
 /**
+ * Keep dice with different options from sharing a material. Dice So Nice shares one between dice whose options have the same values,
+ * whatever they're the values of, so one with only its trail on would pass for one that only reacts to its roll.
+ * @param {object} [system]   A set, as Dice So Nice has it.
+ */
+function tellApart(system) {
+  if ( !system?.getCacheString ) return;
+  system.getCacheString = settings => system.id + JSON.stringify(Object.entries(settings ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/**
  * Add a world's sets to Dice So Nice.
  * @param {object} dice3d                        Dice So Nice's API, from its `diceSoNiceReady` hook.
  * @param {(key: string) => string} localize
@@ -102,7 +112,9 @@ export function registerDice(dice3d, localize, system) {
     const id = systemId(set);
     dice3d.addSystem({ id, name: localize(`SOGROM_DND_DICE.Set.${set}`), group }, "default");
     // Without this, the list only shows sets whose models have loaded, which is when they're first rolled
-    dice3d.DiceFactory?.systems?.get(id)?.setPicture?.(pictureFile(set));
+    const added = dice3d.DiceFactory?.systems?.get(id);
+    added?.setPicture?.(pictureFile(set));
+    tellApart(added);
     for ( const type of DICE ) {
       dice3d.addDicePreset({ type, labels: "", modelFile: modelFile(set, type), system: id });
     }

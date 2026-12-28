@@ -11,6 +11,9 @@
  * It's best kept to squashing, leaning and shifting, as the sides are flat and have few points to move.
  *
  * `KINDS` is how many kinds of it there are to pick from, which its look has as `dndKind`, from 0. Their names are in `lang`.
+ *
+ * `DAMAGE` is the sets that are for a type of damage, and have its name. Players and the GM can have them thrown for it: see ../damage.mjs.
  */
 export const BENDS = {};
 export const KINDS = {};
+export const DAMAGE = [];
