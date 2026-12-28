@@ -95,9 +95,9 @@ These are in Foundry's settings, under **Sogrom's D&D Dice - World of Warcraft**
 | Setting | What it does |
 |---|---|
 | **Animated dice** | Whether the dice move. Turn it off if dice slow your computer down |
-| **Trails on the table** | Whether dice leave a trail, such as the Lich King's frost |
 
 - **The highest side:** to have the D&D dragon ampersand in place of the highest number, such as the 20 on a d20, choose the cog beside your dice pack in Dice So Nice's settings, then **Highest side**. Everyone sees what you pick. The d4 and the coin stay as they are. It's only in D&D worlds, as the ampersand comes from the D&D system.
+- **Trails:** sets marked 🐾 leave a trail as they roll, such as the Lich King's frost. To turn a set's trail off, choose the cog beside your dice pack in Dice So Nice's settings, then **Trail on the table**. Everyone sees what you pick.
 - **Seeing them for longer:** Dice So Nice clears dice away two seconds after they land. To give them longer, raise **Millisecs Before Hiding** or turn off **Automatically Hide** in its settings.
 - **Seeing the glow:** turn on **Realistic lighting** and **Glowing lights** in Dice So Nice's settings.
 

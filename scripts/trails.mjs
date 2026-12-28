@@ -1,6 +1,6 @@
 /**
  * What some dice leave on the table as they roll: snow, footprints, embers. It fades soon after they land, and always goes when
- * they do.
+ * they do. Whoever rolls picks whether theirs do, in Dice So Nice's settings, and everyone sees the same.
  *
  * Everything on the table is drawn as one mesh, so a lot of it costs little.
  */
@@ -189,6 +189,28 @@ export class Marks {
 }
 
 /**
+ * Add the choice to the options of each set with a trail, in Dice So Nice's settings. They leave one unless it's turned off.
+ * @param {object} factory                    Dice So Nice's `DiceFactory`.
+ * @param {(key: string) => string} localize
+ */
+export function offerTrails(factory, localize) {
+  for ( const set of Object.keys(TRAILS) ) {
+    const system = factory?.systems?.get(systemId(set));
+    if ( !system?.addSettingBoolean ) continue;
+    system.addSettingBoolean({ id: "trail", name: localize("SOGROM_DND_DICE.Trail.Name"), defaultValue: true });
+    // It read what's saved when it was added, before it had this
+    system.loadSettings();
+  }
+}
+
+/** Whether whoever rolled a die wants its trail. Dice So Nice keeps their choices with what the die's made of. */
+function wanted(dice) {
+  let wants = true;
+  dice.traverse?.(({ material }) => { if ( material?.userData?.appearance?.systemSettings?.trail === false ) wants = false; });
+  return wants;
+}
+
+/**
  * Make those sets' dice leave their marks. If Dice So Nice has changed too much for that, they just don't.
  * @param {object} dice3d          Dice So Nice's API.
  * @param {(scene: object) => void} redraw   From {@link keepDrawing}, to go on drawing while marks fade.
@@ -251,7 +273,7 @@ export function useTrails(dice3d, redraw, icons, three) {
     system.on(0, ({ dice } = {}) => {
       const scene = dice3d.box?.scene;
       // A hidden roll gives nothing away
-      if ( !scene || !dice?.parent || dice.options?.ghost || dice.options?.secret ) return;
+      if ( !scene || !dice?.parent || dice.options?.ghost || dice.options?.secret || !wanted(dice) ) return;
       const size = dice3d.box.dicefactory?.baseScale ?? dice3d.DiceFactory.baseScale;
       if ( !(size > 0) ) return;
       material.uniforms.lift.value = size * 0.004;
