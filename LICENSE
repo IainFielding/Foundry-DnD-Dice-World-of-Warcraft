@@ -1,0 +1,54 @@
+Copyright (c) 2026 Iain Fielding. All rights reserved.
+
+This repository is public so that you can look at it and install the module. It
+isn't open source.
+
+You may:
+
+- read the files in this repository on GitHub
+- download and install the module, unchanged, from this repository's releases or
+  through Foundry Virtual Tabletop, and use it in your own Foundry Virtual
+  Tabletop games, with your players
+
+Foundry Gaming LLC, which makes Foundry Virtual Tabletop, may also list, host,
+copy and distribute the module's releases, unchanged, through its website, its
+package listings and its software, and show the module's name, description and
+pictures there. This is free of charge, and isn't exclusive.
+
+Everyone else may not, without written permission from Iain Fielding:
+
+- copy or reuse any of it, including the code, models and pictures, in anything
+  else
+- share, publish, host or sell it, or any changed version of it
+- make other works from it
+
+Contributions aren't accepted, including pull requests.
+
+This doesn't limit what GitHub's Terms of Service let its users do on GitHub, or
+rights that the law gives you. It also doesn't cover the parts below that belong
+to others, which are under their owners' terms.
+
+The module is provided as it is, without warranty of any kind. As far as the law
+allows, Iain Fielding isn't liable for any harm that comes from using it.
+
+Most of the symbols on the dice, in assets/dice/icons.webp and on the coins,
+are from game-icons.net, by its contributors, and are used under the Creative
+Commons Attribution 3.0 licence: https://creativecommons.org/licenses/by/3.0/
+They've been changed: redrawn at other sizes, recoloured and animated.
+
+The numbers are in the Modesto Condensed typeface that comes with Foundry
+Virtual Tabletop. The font itself isn't included.
+
+The D&D dragon ampersand and the class symbols aren't included either. They're
+read from the D&D system that's installed in Foundry, and the Artificer's from
+the Eberron: Forge of the Artificer module, while Foundry is running. They
+belong to their owners.
+
+Foundry Virtual Tabletop's logo, on the tails side of the coins, isn't included
+either. It's read from the Foundry that's running, and belongs to Foundry Gaming.
+
+Dungeons & Dragons, D&D and the names of its worlds, characters and products
+are trademarks of Wizards of the Coast. World of Warcraft and the names in it
+are trademarks of Blizzard Entertainment. This module is not affiliated with,
+endorsed or sponsored by Wizards of the Coast, Blizzard Entertainment or
+Foundry Gaming.

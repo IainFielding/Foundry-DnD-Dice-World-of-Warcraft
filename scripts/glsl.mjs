@@ -1,0 +1,160 @@
+import { ICONS, ICONS_ACROSS } from "./icons.mjs";
+
+/** A colour such as "e0a836", turned into the linear light that shaders work in. */
+function rgb(hex) {
+  const light = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
+  return `vec3(${light.map(n => n.toFixed(4)).join(", ")})`;
+}
+
+/**
+ * Fill in the two things GLSL doesn't have, so the looks are easier to read: "#e0a836" is a colour and "@bat" a picture's number.
+ * @param {string} code
+ */
+export function glsl(code) {
+  return code.replace(/#([0-9a-f]{6})\b/g, (_, hex) => rgb(hex)).replace(/@([a-z0-9-]*[a-z0-9])/g, (_, name) => {
+    const i = ICONS.indexOf(name);
+    if ( i < 0 ) throw new Error(`No icon called ${name}`);
+    return `${i}.0`;
+  });
+}
+
+/**
+ * What the looks draw with. Every pixel of every die works these out on every frame, so they're kept short.
+ *
+ * Distances are in the models' units: a d20 is 200 across, and the number on it 34 tall.
+ */
+export const TOOLS = /* glsl */`
+  uniform float dndTime;
+  uniform float dndReach;       // How far the middle of a side is from its edges
+  uniform float dndLow;         // How far the number is below the middle, as a part of that. Only on the d10
+  uniform sampler2D dndIcons;
+  uniform sampler2D dndCrests;
+  uniform float dndClass;       // Which of the symbols on dndCrests is this set's
+  varying vec3 dndSpot;         // Where this is on the die
+  varying vec3 dndEye;          // Where it's seen from
+  // Where this is on the pictures. Dice So Nice nudges its own, vMapUv, into the triangle at each one's edges, so how that changes
+  // from pixel to pixel is wrong there, and would leave a line of specks. This
+  // is bigger, as only which way it runs matters. If it were the same, graphics cards may take the two for one, and edges flicker
+  varying vec2 dndPlaceOnMap;
+  vec3 dndFacing;               // Which way the side faces
+  vec3 dndUp;                   // Which way is up for the side's number
+  vec3 dndAlong;                // And which way is right
+  vec3 dndInto;                 // Which way we're looking, bent as glass would
+  vec3 dndOwn;                  // Numbers that are this side's own
+  float dndPixel;               // How far apart pixels are on the die
+  float dndUnit = 1.0;          // How big the last picture from dndPlace is
+  vec3 dndGlow = vec3(0.0);     // Light that spills off the die
+  // Turned so that a die's flat sides pass through a grid at every depth
+  const mat3 DND_TILT = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
+
+  vec3 dndHash(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.xxy + p.yxx) * p.zyx);
+  }
+  // Smooth noise: three numbers at once, from 0 to 1
+  vec3 dndNoise(vec3 p) {
+    vec3 i = floor(p), f = p - i;
+    f = f * f * f * ((f * ((f * 6.0) - 15.0)) + 10.0);
+    vec2 o = vec2(0.0, 1.0);
+    return mix(
+      mix(mix(dndHash(i), dndHash(i + o.yxx), f.x), mix(dndHash(i + o.xyx), dndHash(i + o.yyx), f.x), f.y),
+      mix(mix(dndHash(i + o.xxy), dndHash(i + o.yxy), f.x), mix(dndHash(i + o.xyy), dndHash(i + 1.0), f.x), f.y), f.z);
+  }
+  // The same with finer detail in it
+  vec3 dndCloud(vec3 p) {
+    vec3 wide = dndNoise(p);
+    return (wide * 0.68) + (dndNoise((p * 2.3) + (wide * 0.9) + 7.3) * 0.32);
+  }
+  vec2 dndTurn(vec2 at, float angle) {
+    float c = cos(angle), s = sin(angle);
+    return vec2((c * at.x) - (s * at.y), (s * at.x) + (c * at.y));
+  }
+  // A line, given how far this is from its middle and half its width
+  float dndLine(float away, float wide) {
+    float soft = max(dndPixel * 0.8, 0.25);
+    return 1.0 - smoothstep(wide - soft, wide + soft, abs(away));
+  }
+  // Where this is on its side of the die, from the middle of its number, the same way up as that
+  vec2 dndFlat() {
+    return vec2(dot(dndSpot, dndAlong), dot(dndSpot, dndUp) + (dndLow * dndReach));
+  }
+  // How far to the side things look when they're this deep in the die
+  vec2 dndShift(float far) {
+    return vec2(dot(dndInto, dndAlong), dot(dndInto, dndUp)) * far;
+  }
+  // Somewhere inside the die, this far in from what we see
+  vec3 dndDeep(float far) {
+    return dndSpot + (dndInto * far);
+  }
+  // How bright a glow in the middle of the die is from here, as if its sides were glass
+  float dndCore(float size) {
+    vec3 near = dndSpot - (dndInto * dot(dndSpot, dndInto));
+    return exp(-dot(near, near) / (size * size));
+  }
+  // Squares "size" wide with a picture in each. Gives where this is on the nearest one, from -1 to 1 each way, and its own numbers
+  vec2 dndPlace(vec2 p, float size, out vec3 which) {
+    p.x += mod(floor(p.y / size), 2.0) * size * 0.5;
+    vec2 cell = floor(p / size);
+    which = dndHash(vec3(cell, dndOwn.x * 50.0) + 3.0);
+    dndUnit = size * 0.40;
+    return ((p / size) - cell - 0.5 - ((which.xy - 0.5) * 0.18)) / 0.40;
+  }
+  // How much of a set's class symbol is here, from 0 to 1
+  float dndCrest(vec2 at) {
+    vec2 inside = step(abs(at), vec2(1.0));
+    vec2 cell = vec2(mod(dndClass, 4.0), floor(dndClass / 4.0));
+    float ink = textureLod(dndCrests, (cell + 0.5 + (clamp(at, -1.0, 1.0) * vec2(0.5, -0.5))) / 4.0, 0.0).r;
+    float soft = clamp(1.4 * dndPixel / dndUnit, 0.06, 0.45);
+    return smoothstep(0.5 - soft, 0.5 + soft, ink) * inside.x * inside.y;
+  }
+  // How much of a picture is here, from 0 to 1
+  float dndIcon(float which, vec2 at) {
+    vec2 inside = step(abs(at), vec2(1.0));
+    vec2 cell = vec2(mod(which, ${ICONS_ACROSS}.0), floor(which / ${ICONS_ACROSS}.0));
+    float ink = textureLod(dndIcons, (cell + 0.5 + (clamp(at, -1.0, 1.0) * vec2(0.5, -0.5))) / ${ICONS_ACROSS}.0, 0.0).r;
+    float soft = clamp(1.4 * dndPixel / dndUnit, 0.08, 0.45);
+    return smoothstep(0.5 - soft, 0.5 + soft, ink) * inside.x * inside.y;
+  }
+  // How far it is to the nearest star, in cubes "1" wide, and its own numbers. None is cut off
+  float dndSpeck(vec3 p, out vec3 which) {
+    p = DND_TILT * p;
+    vec3 cube = floor(p);
+    which = dndHash(cube + 77.0);
+    return length(p - cube - 0.35 - (0.3 * dndHash(cube + 177.0)));
+  }
+  // Overlapping scales. How far this is from the middle of its scale, from 0 to 1, and which one it is
+  float dndScales(vec2 p, out vec2 cell) {
+    float top = ceil((p.y + 1.0) * 2.0);
+    for ( int i = 0; i < 5; i++ ) {
+      float row = top - float(i), odd = mod(row, 2.0);
+      cell = vec2((2.0 * floor(((p.x - odd) / 2.0) + 0.5)) + odd, row);
+      float far = length(p - vec2(cell.x, row * 0.5));
+      if ( far < 1.0 ) return far;
+    }
+    return 1.0;
+  }
+  // Uneven tiles, as in stained glass. How far it is to the tile's edge, and its own numbers
+  float dndTiles(vec2 p, out vec3 which) {
+    vec2 cube = floor(p), to = vec2(0.0), beside = vec2(0.0);
+    float near = 9.0, next = 9.0;
+    for ( int i = 0; i < 9; i++ ) {
+      vec2 cell = cube + vec2(i % 3, i / 3) - 1.0;
+      vec3 own = dndHash(vec3(cell, dndOwn.x * 50.0) + 9.0);
+      vec2 off = cell + 0.15 + (0.7 * own.xy) - p;
+      float far = dot(off, off);
+      if ( far < near ) { next = near; beside = to; near = far; to = off; which = own; }
+      else if ( far < next ) { next = far; beside = off; }
+    }
+    return 0.5 * (next - near) / max(length(beside - to), 0.0001);
+  }
+  // Hexagons 1 across. How far it is to the edge, and which one it is
+  float dndHexes(vec2 p, out vec2 cell) {
+    const vec2 step2 = vec2(1.0, 1.7320508);
+    vec4 middle = floor(vec4(p, p - vec2(0.5, 0.8660254)) / step2.xyxy) + 0.5;
+    vec4 off = vec4(p - (middle.xy * step2), p - ((middle.zw + 0.5) * step2));
+    bool first = dot(off.xy, off.xy) < dot(off.zw, off.zw);
+    cell = first ? middle.xy : middle.zw + 57.0;
+    vec2 at = abs(first ? off.xy : off.zw);
+    return 0.5 - max(dot(at, vec2(0.5, 0.8660254)), at.x);
+  }`;

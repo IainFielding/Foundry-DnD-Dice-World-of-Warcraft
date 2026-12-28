@@ -1,0 +1,22 @@
+{
+  "SOGROM_DND_DICE.Headings.sogrom-dnd-dice-world-of-warcraft": "D&D: World of Warcraft",
+  "SOGROM_DND_DICE.Settings.Animate.Name": "Animated dice",
+  "SOGROM_DND_DICE.Settings.Animate.Hint": "These dice move while they're on the table. Turn this off if dice slow your computer down. It only changes what you see.",
+  "SOGROM_DND_DICE.Settings.Trails.Name": "Trails on the table",
+  "SOGROM_DND_DICE.Settings.Trails.Hint": "Some of these dice leave a trail as they roll, such as snow, footprints or embers. It fades soon after they land. It only changes what you see.",
+  "SOGROM_DND_DICE.Mark.Name": "Highest side",
+  "SOGROM_DND_DICE.Mark.number": "The number (20 on a d20)",
+  "SOGROM_DND_DICE.Mark.dnd": "D&D dragon ampersand",
+  "SOGROM_DND_DICE.Set.alliance": "The Alliance",
+  "SOGROM_DND_DICE.Set.horde": "The Horde",
+  "SOGROM_DND_DICE.Set.fel": "Fel Fire",
+  "SOGROM_DND_DICE.Set.lichking": "The Lich King",
+  "SOGROM_DND_DICE.Set.nightelf": "Night Elves",
+  "SOGROM_DND_DICE.Set.bloodelf": "Blood Elves",
+  "SOGROM_DND_DICE.Set.pandaria": "Pandaria",
+  "SOGROM_DND_DICE.Set.murloc": "Murlocs",
+  "SOGROM_DND_DICE.Set.deathwing": "Deathwing",
+  "SOGROM_DND_DICE.Set.oldgods": "The Old Gods",
+  "SOGROM_DND_DICE.Set.hearthstone": "Hearthstone",
+  "SOGROM_DND_DICE.Set.epicloot": "Epic Loot"
+}

@@ -1,0 +1,48 @@
+{
+  "id": "sogrom-dnd-dice-world-of-warcraft",
+  "title": "Sogrom's D&D Dice - World of Warcraft",
+  "description": "12 animated dice sets for World of Warcraft, for Dice So Nice. For personal use only.",
+  "version": "4.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371"
+  },
+  "authors": [
+    {
+      "name": "Iain Fielding",
+      "url": "https://iainfielding.com",
+      "discord": "Sogrom"
+    }
+  ],
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "requires": [
+      {
+        "id": "dice-so-nice",
+        "type": "module",
+        "compatibility": {
+          "minimum": "7.0.0",
+          "verified": "7.0.1"
+        }
+      }
+    ]
+  },
+  "url": "https://github.com/IainFielding/Foundry-DnD-Dice-World-of-Warcraft",
+  "license": "LICENSE",
+  "media": [
+    {
+      "type": "setup",
+      "url": "modules/sogrom-dnd-dice-world-of-warcraft/assets/cover.webp",
+      "loop": false
+    }
+  ]
+}
