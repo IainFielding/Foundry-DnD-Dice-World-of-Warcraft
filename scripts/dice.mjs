@@ -36,6 +36,56 @@ export function modelFile(set, type, ghost = false) {
 export const pictureFile = set => `modules/${MODULE_ID}/assets/dice/${set}/picture.webp`;
 
 /**
+ * Whether whoever rolled a die left one of its set's options on. Dice So Nice keeps their choices with what the die's made of.
+ * @param {object} dice     A die on the table.
+ * @param {string} option   The option's id.
+ * @param {boolean} [starts]   What it is if they never chose.
+ */
+export function leftOn(dice, option, starts = true) {
+  let on = starts;
+  dice.traverse?.(({ material }) => { on = material?.userData?.appearance?.systemSettings?.[option] ?? on; });
+  return on;
+}
+
+/**
+ * Give a die materials of its own, as dice of a set share them, and find what those pass to its shader.
+ * @param {object} dice   A die on the table.
+ * @param {string} name   Only those that pass this.
+ */
+export function ownUniforms(dice, name) {
+  if ( !dice.die?.isolateMaterial ) return [];
+  const redraws = new Map();
+  dice.traverse(o => { if ( o.material ) redraws.set(o, o.material.onBeforeRender); });
+  dice.die.isolateMaterial();
+  const found = [];
+  for ( const [mesh, redraw] of redraws ) {
+    // This isn't copied, and it's what keeps the table from being drawn more than it needs to be
+    mesh.material.onBeforeRender = redraw;
+    const { uniforms } = mesh.material.userData;
+    if ( uniforms?.[name] ) found.push(uniforms);
+  }
+  return found;
+}
+
+/**
+ * Add something to turn on or off to some sets' options in Dice So Nice's settings.
+ * @param {object} factory   Dice So Nice's `DiceFactory`.
+ * @param {string[]} sets
+ * @param {string} id
+ * @param {string} name      What players see.
+ * @param {(set: string) => boolean} [starts]   Whether a set has it on until a player chooses.
+ */
+export function offer(factory, sets, id, name, starts = () => true) {
+  for ( const set of sets ) {
+    const system = factory?.systems?.get(systemId(set));
+    if ( !system?.addSettingBoolean ) continue;
+    system.addSettingBoolean({ id, name, defaultValue: starts(set) });
+    // It read what's saved when it was added, before it had this
+    system.loadSettings();
+  }
+}
+
+/**
  * Add a world's sets to Dice So Nice.
  * @param {object} dice3d                        Dice So Nice's API, from its `diceSoNiceReady` hook.
  * @param {(key: string) => string} localize

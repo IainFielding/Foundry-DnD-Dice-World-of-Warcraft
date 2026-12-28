@@ -1,23 +1,13 @@
-import { animateDice, keepDrawing } from "./animate.mjs";
+import { animateDice, keepDrawing, offerMovement } from "./animate.mjs";
 import { useCoins } from "./coins.mjs";
 import { MODULE_ID, registerDice } from "./dice.mjs";
 import { useGhosts } from "./ghosts.mjs";
+import { useHits } from "./hits.mjs";
 import { marksFor, useMarks } from "./marks.mjs";
+import { offerMoods, useMoods } from "./moods.mjs";
 import { loadIcons, loadThree } from "./pictures.mjs";
 import { HAS_TRAILS, offerTrails, useTrails } from "./trails.mjs";
 import { useWarmUp } from "./warm.mjs";
-
-Hooks.once("init", () => {
-  game.settings.register(MODULE_ID, "animate", {
-    name: "SOGROM_DND_DICE.Settings.Animate.Name",
-    hint: "SOGROM_DND_DICE.Settings.Animate.Hint",
-    scope: "client",
-    config: true,
-    type: Boolean,
-    default: true,
-    requiresReload: true
-  });
-});
 
 Hooks.once("diceSoNiceReady", dice3d => {
   const localize = key => game.i18n.localize(key);
@@ -25,9 +15,13 @@ Hooks.once("diceSoNiceReady", dice3d => {
   useGhosts(dice3d.DiceFactory);
   useCoins(dice3d.DiceFactory);
   useMarks(dice3d.DiceFactory, marksFor(game.system.id), localize);
+  offerMovement(dice3d.DiceFactory, localize);
   offerTrails(dice3d.DiceFactory, localize);
+  offerMoods(dice3d.DiceFactory, localize);
   const redraw = keepDrawing(dice3d);
-  const pictures = animateDice(dice3d, game.settings.get(MODULE_ID, "animate"), redraw);
+  const pictures = animateDice(dice3d, redraw);
+  useMoods(dice3d);
+  useHits(dice3d);
   useWarmUp(dice3d);
   Promise.all([
     loadIcons(pictures.icons),
