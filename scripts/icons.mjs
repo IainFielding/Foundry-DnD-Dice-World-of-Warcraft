@@ -13,7 +13,8 @@ export const ICONS = [
   "round-potion", "magic-gate", "lion", "orc-head", "goblin-head", "dragon-head", "heptagram", "fleur-de-lys",
   "bow-arrow", "wood-club", "round-shield", "cloak", "magic-hat", "wizard-staff", "ram-profile", "hut-on-legs",
   "stag-head", "deer-track", "horse-head", "galleon", "sun", "dolmen", "spiked-dragon-head",
-  "spartan-helmet", "spartan", "trireme", "minotaur", "hydra", "vine-leaf", "polar-star"
+  "spartan-helmet", "spartan", "trireme", "minotaur", "hydra", "vine-leaf", "polar-star",
+  "scarab-beetle", "earth-crack", "griffin-symbol", "cyclops", "giant-squid", "medusa-head"
 ];
 
 /** How many there are to a row, and how many rows. */

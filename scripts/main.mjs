@@ -3,6 +3,7 @@ import { useCoins } from "./coins.mjs";
 import { MODULE_ID, registerDice } from "./dice.mjs";
 import { useGhosts } from "./ghosts.mjs";
 import { useHits } from "./hits.mjs";
+import { offerKinds } from "./kinds.mjs";
 import { marksFor, useMarks } from "./marks.mjs";
 import { offerMoods, useMoods } from "./moods.mjs";
 import { loadIcons, loadThree } from "./pictures.mjs";
@@ -15,6 +16,7 @@ Hooks.once("diceSoNiceReady", dice3d => {
   useGhosts(dice3d.DiceFactory);
   useCoins(dice3d.DiceFactory);
   useMarks(dice3d.DiceFactory, marksFor(game.system.id), localize);
+  offerKinds(dice3d.DiceFactory, localize);
   offerMovement(dice3d.DiceFactory, localize);
   offerTrails(dice3d.DiceFactory, localize);
   offerMoods(dice3d.DiceFactory, localize);
