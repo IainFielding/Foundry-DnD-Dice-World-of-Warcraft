@@ -12,6 +12,7 @@
  * - `glow`     how much of its light spills out
  * - `dull`     that slime has no spots of wet shine on it
  * - `also`     something else now and then, with how often
+ * - `off`      that it only leaves one if a player turns it on
  */
 export const TRAILS = {
   fel: { kind: "ember", colours: ["246c04", "6cb820"], size: 0.7, every: 0.34, life: 3.5, strong: 0.75, spread: 0.2, glow: 0.2 },

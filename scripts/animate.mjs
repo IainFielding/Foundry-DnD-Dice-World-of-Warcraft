@@ -1,5 +1,5 @@
-import { systemId } from "./dice.mjs";
-import { TOOLS, glsl } from "./glsl.mjs";
+import { offer, systemId } from "./dice.mjs";
+import { HIT_FADE, KNOCKS, LIVELY, TOOLS, glsl } from "./glsl.mjs";
 import { CODE } from "./looks/index.mjs";
 import { classNumber, crestLoader } from "./pictures.mjs";
 
@@ -12,6 +12,23 @@ export const glows = set => /\bglow =/.test(LOOKS[set]);
 /** Whether a set's look changes with time. Those that don't needn't be drawn again. */
 export const moves = set => /\btime\b/.test(LOOKS[set]);
 
+/** Whether a set's look has its own way to react to what its die rolled. */
+const ownWay = set => /\bdnd(Best|Mood|Since|Worst)\b/.test(LOOKS[set]);
+
+/** Whether a set's dice react to what they roll: those with their own way, and all that glow. */
+export const reacts = set => ownWay(set) || glows(set);
+
+/** Whether a set's dice flash when they hit something. */
+export const flashes = set => /\bdndHit\b/.test(LOOKS[set]);
+
+/** What a set that glows does if it has no way of its own. Its light swells as it lands on its highest number, and sinks on its lowest. */
+const SWELL = /* glsl */`
+      float dndSwell = (1.0 + (dndBest * (0.35 + (0.12 * sin(dndSince * 2.4)) + (0.9 * exp(-dndSince * 2.2))))) * (1.0 - (0.75 * dndWorst));
+      shine *= dndSwell;
+      rim *= dndSwell;
+      glow *= dndSwell;
+      paint *= 1.0 - (0.35 * dndWorst);`;
+
 // How long to leave between pictures when nothing else is moving, in milliseconds
 const REDRAW = 50;
 
@@ -22,7 +39,7 @@ const STILL = 30;
 // How often to check whether the player's back, while Foundry is in a tab they can't see
 const HIDDEN = 500;
 
-// The moment that's shown when the player doesn't want movement, in seconds
+// The moment that's shown of dice that don't move, in seconds
 const PAUSED = 20;
 
 // Dice So Nice first draws only what glows. By here it has added its own effects to that, and we can leave before all the lighting
@@ -57,7 +74,7 @@ export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
     dndSpot = position;
     dndPlaceOnMap = vMapUv * 7.0;
     dndEye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;`);
-  shader.fragmentShader = `${TOOLS}\n${shader.fragmentShader}`
+  shader.fragmentShader = `${TOOLS}\n${reacts(set) ? LIVELY : ""}${flashes(set) ? KNOCKS : ""}\n${shader.fragmentShader}`
     // The picture's alpha isn't how see-through it is, so put that back for when Dice So Nice fades the dice out
     .replace("#include <map_fragment>", `#include <map_fragment>
     float dndRoom = clamp((sampledDiffuseColor.a - 0.1) / 0.9, 0.0, 1.0);
@@ -78,7 +95,12 @@ export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
       vec2 spot = dndFlat(), q = spot / dndReach;
       vec3 side = dndOwn, paint = diffuseColor.rgb, shine = vec3(0.0), rim = vec3(0.0), glow = vec3(0.0);
       float time = dndTime;
-      { ${LOOKS[set]} }
+      ${reacts(set) ? `dndSince = clamp(time - dndMoodAt, -1.0, 9999.0);   // While it rolls that's huge, and exp() of it would draw it black
+      dndBest = max(dndMood, 0.0) * smoothstep(0.05, 0.5, dndSince);
+      dndWorst = max(-dndMood, 0.0) * smoothstep(0.3, 1.8, dndSince);` : ""}
+      ${flashes(set) ? `dndHit = dndHitHard * exp(-clamp(time - dndHitAt, 0.0, 99.0) * ${HIT_FADE.toFixed(1)});` : ""}
+      { ${LOOKS[set]} }${reacts(set) && !ownWay(set) ? SWELL : ""}
+      ${ownWay(set) ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * 0.35), dndDrained);" : ""}
       diffuseColor.rgb = mix(diffuseColor.rgb, clamp(paint, 0.0, 1.0), dndRoom);
       totalEmissiveRadiance += (max(shine, 0.0) * dndRoom) + (rim * dndSeam * 0.6);
       // Kept low, or it hides the numbers
@@ -170,14 +192,20 @@ export function keepDrawing(dice3d) {
 }
 
 /**
+ * Add the choice to the options of each set that moves, in Dice So Nice's settings. Whoever rolls picks, and everyone sees the same.
+ * @param {object} factory                    Dice So Nice's `DiceFactory`.
+ * @param {(key: string) => string} localize
+ */
+export const offerMovement = (factory, localize) => offer(factory, Object.keys(LOOKS).filter(moves), "animate", localize("SOGROM_DND_DICE.Animate.Name"));
+
+/**
  * Draw the sets' looks, and make them move. If Dice So Nice has changed too much for that, they're left as plain dice.
  * @param {object} dice3d          Dice So Nice's API.
- * @param {boolean} moving         Whether the player wants movement. If not, everything is drawn but stays still.
  * @param {(scene: object) => void} [redraw]   From {@link keepDrawing}.
  * @returns {{icons: {value: object}, crests: {value: object}}}   Where the looks' pictures go once they're loaded. The class
  *   symbols load by themselves.
  */
-export function animateDice(dice3d, moving, redraw = keepDrawing(dice3d)) {
+export function animateDice(dice3d, redraw = keepDrawing(dice3d)) {
   const pictures = { icons: { value: null }, crests: { value: null } };
   const clock = dice3d.uniforms?.time;
   if ( !clock ) return pictures;
@@ -186,20 +214,20 @@ export function animateDice(dice3d, moving, redraw = keepDrawing(dice3d)) {
   for ( const set of Object.keys(LOOKS) ) {
     const system = dice3d.DiceFactory?.systems?.get(systemId(set));
     if ( !system?.registerProcessMaterialCallback || !system.registerBeforeShaderCompileCallback ) continue;
-    // Dice So Nice draws dice that use its clock on every frame, so only those that move have it
-    const active = moving && moves(set);
-    const uniforms = { ...pictures, time: active ? clock : stopped };
+    // Whoever rolls can have theirs stay still. Dice with different options never share a material
+    const active = appearance => moves(set) && (appearance?.systemSettings?.animate !== false);
     // Leave the material's `customProgramCacheKey` alone. Dice So Nice gives each changed shader a key of its own, so it isn't
     // shared with other dice, and throws our changes away if the key is anything else
-    system.registerProcessMaterialCallback((type, material) => {
+    system.registerProcessMaterialCallback((type, material, appearance) => {
       if ( !hasLook(material) ) return;
-      material.userData.animated = active;
+      material.userData.animated = active(appearance);
       if ( glows(set) ) material.userData.glow = true;
       if ( classNumber(set) >= 0 ) needCrests();
-      if ( active ) material.onBeforeRender = (renderer, scene) => redraw(scene);
+      if ( active(appearance) ) material.onBeforeRender = (renderer, scene) => redraw(scene);
     });
     system.registerBeforeShaderCompileCallback((shader, material) => {
-      if ( hasLook(material) ) addLook(shader, set, material.userData, uniforms);
+      // Dice So Nice draws dice that use its clock on every frame, so only those that move have it
+      if ( hasLook(material) ) addLook(shader, set, material.userData, { ...pictures, time: active(material.userData.appearance) ? clock : stopped });
     });
   }
   return pictures;

@@ -5,7 +5,7 @@
  * Everything on the table is drawn as one mesh, so a lot of it costs little.
  */
 
-import { systemId } from "./dice.mjs";
+import { leftOn, offer, systemId } from "./dice.mjs";
 import { ICONS, ICONS_ACROSS } from "./icons.mjs";
 import { TRAILS } from "./looks/trails.mjs";
 
@@ -114,6 +114,9 @@ const FRAGMENT = /* glsl */`
 /** Whether any set leaves something. */
 export const HAS_TRAILS = Object.keys(TRAILS).length > 0;
 
+/** Whether a set leaves its trail until a player chooses. */
+export const startsOn = set => !TRAILS[set].off;
+
 /** A colour such as "e0a836", in the linear light that shaders work in. */
 const linear = hex => [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
 
@@ -189,26 +192,11 @@ export class Marks {
 }
 
 /**
- * Add the choice to the options of each set with a trail, in Dice So Nice's settings. They leave one unless it's turned off.
+ * Add the choice to the options of each set with a trail, in Dice So Nice's settings. It starts on, unless the set says otherwise.
  * @param {object} factory                    Dice So Nice's `DiceFactory`.
  * @param {(key: string) => string} localize
  */
-export function offerTrails(factory, localize) {
-  for ( const set of Object.keys(TRAILS) ) {
-    const system = factory?.systems?.get(systemId(set));
-    if ( !system?.addSettingBoolean ) continue;
-    system.addSettingBoolean({ id: "trail", name: localize("SOGROM_DND_DICE.Trail.Name"), defaultValue: true });
-    // It read what's saved when it was added, before it had this
-    system.loadSettings();
-  }
-}
-
-/** Whether whoever rolled a die wants its trail. Dice So Nice keeps their choices with what the die's made of. */
-function wanted(dice) {
-  let wants = true;
-  dice.traverse?.(({ material }) => { if ( material?.userData?.appearance?.systemSettings?.trail === false ) wants = false; });
-  return wants;
-}
+export const offerTrails = (factory, localize) => offer(factory, Object.keys(TRAILS), "trail", localize("SOGROM_DND_DICE.Trail.Name"), startsOn);
 
 /**
  * Make those sets' dice leave their marks. If Dice So Nice has changed too much for that, they just don't.
@@ -273,7 +261,7 @@ export function useTrails(dice3d, redraw, icons, three) {
     system.on(0, ({ dice } = {}) => {
       const scene = dice3d.box?.scene;
       // A hidden roll gives nothing away
-      if ( !scene || !dice?.parent || dice.options?.ghost || dice.options?.secret || !wanted(dice) ) return;
+      if ( !scene || !dice?.parent || dice.options?.ghost || dice.options?.secret || !leftOn(dice, "trail", startsOn(set)) ) return;
       const size = dice3d.box.dicefactory?.baseScale ?? dice3d.DiceFactory.baseScale;
       if ( !(size > 0) ) return;
       material.uniforms.lift.value = size * 0.004;

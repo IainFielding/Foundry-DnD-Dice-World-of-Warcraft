@@ -18,6 +18,25 @@ export function glsl(code) {
   });
 }
 
+/** How a die did, for the sets that react to it. It's left out of the others' shaders. */
+export const LIVELY = /* glsl */`
+  uniform float dndMood;        // 1 if this die rolled its highest number, -1 for its lowest
+  uniform float dndMoodAt;      // When it landed
+  uniform float dndSeed;        // A number of this die's own, from 0 to 1
+  float dndSince;               // How long ago it landed, in seconds. Below 0 while it rolls
+  float dndBest;                // How far it's come round to having rolled its highest number, from 0 to 1
+  float dndWorst;               // And its lowest
+  float dndDrained = 0.0;       // How much of the colour a look takes out of the seams too, from 0 to 1`;
+
+/** How fast a flash from a knock goes: after a second it's down to exp(-this). */
+export const HIT_FADE = 4;
+
+/** What a die has hit, for the sets that flash when they do. It's left out of the others' shaders. */
+export const KNOCKS = /* glsl */`
+  uniform float dndHitAt;       // When it last hit something
+  uniform float dndHitHard;     // And how hard, from 0 to 1
+  float dndHit;                 // How bright the flash from that is now, from 0 to 1`;
+
 /**
  * What the looks draw with. Every pixel of every die works these out on every frame, so they're kept short.
  *
