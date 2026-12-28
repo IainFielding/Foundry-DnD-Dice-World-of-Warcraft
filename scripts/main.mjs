@@ -1,5 +1,6 @@
 import { animateDice, keepDrawing, offerMovement } from "./animate.mjs";
 import { useCoins } from "./coins.mjs";
+import { offerDamage } from "./damage.mjs";
 import { MODULE_ID, registerDice } from "./dice.mjs";
 import { useGhosts } from "./ghosts.mjs";
 import { useHits } from "./hits.mjs";
@@ -9,6 +10,8 @@ import { offerMoods, useMoods } from "./moods.mjs";
 import { loadIcons, loadThree } from "./pictures.mjs";
 import { HAS_TRAILS, offerTrails, useTrails } from "./trails.mjs";
 import { useWarmUp } from "./warm.mjs";
+
+Hooks.once("init", offerDamage);
 
 Hooks.once("diceSoNiceReady", dice3d => {
   const localize = key => game.i18n.localize(key);
