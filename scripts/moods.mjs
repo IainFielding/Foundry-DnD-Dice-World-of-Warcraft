@@ -6,7 +6,7 @@
  */
 
 import { LOOKS, reacts } from "./animate.mjs";
-import { leftOn, offer, ownUniforms, systemId } from "./dice.mjs";
+import { calm, leftOn, offer, ownUniforms, systemId } from "./dice.mjs";
 
 // When a die landed, for one that never has, and for one that's still rolling
 const NEVER = -1e6;
@@ -68,8 +68,8 @@ export function useMoods(dice3d) {
     system.addUniform("dndMoodAt", NEVER);
     system.addUniform("dndSeed", 0.4);
     const tell = (dice, mood, at) => {
-      // A hidden roll gives nothing away, and dice that stay still don't react
-      if ( !dice || dice.options?.ghost || dice.options?.secret || !leftOn(dice, "react", false) || !leftOn(dice, "animate") ) return;
+      // A hidden roll gives nothing away, and dice that stay still don't react. Nor do any for a player who wants no flashing lights
+      if ( !dice || calm() || dice.options?.ghost || dice.options?.secret || !leftOn(dice, "react", false) || !leftOn(dice, "animate") ) return;
       for ( const uniforms of ownUniforms(dice, "dndMood") ) {
         uniforms.dndMood.value = mood;
         uniforms.dndMoodAt.value = at;

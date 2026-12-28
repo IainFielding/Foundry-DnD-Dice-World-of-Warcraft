@@ -47,6 +47,9 @@ export function leftOn(dice, option, starts = true) {
   return on;
 }
 
+/** Whether this player has asked Foundry for no flashing lights. */
+export const calm = () => !!globalThis.game?.settings?.get?.("core", "photosensitiveMode");
+
 /**
  * Give a die materials of its own, as dice of a set share them, and find what those pass to its shader.
  * @param {object} dice   A die on the table.

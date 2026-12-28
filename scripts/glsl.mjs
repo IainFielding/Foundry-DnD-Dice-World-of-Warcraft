@@ -37,6 +37,15 @@ export const KNOCKS = /* glsl */`
   uniform float dndHitHard;     // And how hard, from 0 to 1
   float dndHit;                 // How bright the flash from that is now, from 0 to 1`;
 
+/** When someone clicked a die, for the sets that mind. It's left out of the others' shaders. */
+export const POKES = /* glsl */`
+  uniform float dndPokeAt;
+  float dndPoke;                // How long ago that was, in seconds. It's huge if nobody has`;
+
+/** Which kind of a set it is, for those with several to pick from. */
+export const KIND = /* glsl */`
+  uniform float dndKind;`;
+
 /**
  * What the looks draw with. Every pixel of every die works these out on every frame, so they're kept short.
  *

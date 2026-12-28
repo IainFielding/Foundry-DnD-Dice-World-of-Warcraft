@@ -1,5 +1,6 @@
 import { offer, systemId } from "./dice.mjs";
-import { HIT_FADE, KNOCKS, LIVELY, TOOLS, glsl } from "./glsl.mjs";
+import { HIT_FADE, KIND, KNOCKS, LIVELY, POKES, TOOLS, glsl } from "./glsl.mjs";
+import { BENDS, KINDS } from "./looks/extras.mjs";
 import { CODE } from "./looks/index.mjs";
 import { classNumber, crestLoader } from "./pictures.mjs";
 
@@ -9,8 +10,8 @@ export const LOOKS = Object.fromEntries(Object.entries(CODE).map(([set, code]) =
 /** Whether a set gives off light that spills off the die. */
 export const glows = set => /\bglow =/.test(LOOKS[set]);
 
-/** Whether a set's look changes with time. Those that don't needn't be drawn again. */
-export const moves = set => /\btime\b/.test(LOOKS[set]);
+/** Whether a set's look or shape changes with time. Those that don't needn't be drawn again. */
+export const moves = set => /\btime\b/.test(LOOKS[set]) || !!BENDS[set];
 
 /** Whether a set's look has its own way to react to what its die rolled. */
 const ownWay = set => /\bdnd(Best|Mood|Since|Worst)\b/.test(LOOKS[set]);
@@ -20,6 +21,15 @@ export const reacts = set => ownWay(set) || glows(set);
 
 /** Whether a set's dice flash when they hit something. */
 export const flashes = set => /\bdndHit\b/.test(LOOKS[set]);
+
+/** Whether a set's dice do anything when they hit something: flash, or bend. */
+export const feels = set => flashes(set) || !!BENDS[set];
+
+/** Whether a set's look minds being clicked. */
+const seesPokes = set => /\bdndPoke\b/.test(LOOKS[set]);
+
+/** Whether a set's dice do anything when they're clicked. */
+export const pokes = set => seesPokes(set) || /\bpoke\b/.test(BENDS[set] ?? "");
 
 /** What a set that glows does if it has no way of its own. Its light swells as it lands on its highest number, and sinks on its lowest. */
 const SWELL = /* glsl */`
@@ -54,6 +64,17 @@ const GLOW_ONLY = /* glsl */`if ( diceGlowPass() ) {
  */
 const hasLook = material => material.userData?.reach > 0;
 
+/** What moves a set's shape. The look stays where it was on the die, and moves with it. */
+const bend = set => !BENDS[set] ? "" : /* glsl */`
+    {
+      vec3 at = transformed, up = normalize((inverse(modelMatrix) * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+      float time = dndTime, size = dndReach, since = clamp(time - dndHitAt, 0.0, 99.0);
+      float hit = dndHitHard * exp(-since * ${HIT_FADE.toFixed(1)});
+      ${pokes(set) ? "float poke = clamp(time - dndPokeAt, 0.0, 9999.0);" : ""}
+      { ${BENDS[set]} }
+      transformed = at;
+    }`;
+
 /**
  * Add a set's look to its material's shader.
  *
@@ -69,12 +90,13 @@ const hasLook = material => material.userData?.reach > 0;
 export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
   Object.assign(shader.uniforms, { dndTime: time, dndIcons: icons, dndCrests: crests, dndReach: { value: reach }, dndLow: { value: low },
     dndClass: { value: Math.max(0, classNumber(set)) } });
-  shader.vertexShader = `varying vec3 dndSpot;\nvarying vec3 dndEye;\nvarying vec2 dndPlaceOnMap;\n${shader.vertexShader}`
+  const senses = BENDS[set] ? `uniform float dndTime, dndReach, dndHitAt, dndHitHard${pokes(set) ? ", dndPokeAt" : ""};\n` : "";
+  shader.vertexShader = `${senses}varying vec3 dndSpot;\nvarying vec3 dndEye;\nvarying vec2 dndPlaceOnMap;\n${shader.vertexShader}`
     .replace("#include <begin_vertex>", `#include <begin_vertex>
     dndSpot = position;
     dndPlaceOnMap = vMapUv * 7.0;
-    dndEye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;`);
-  shader.fragmentShader = `${TOOLS}\n${reacts(set) ? LIVELY : ""}${flashes(set) ? KNOCKS : ""}\n${shader.fragmentShader}`
+    dndEye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;${bend(set)}`);
+  shader.fragmentShader = `${TOOLS}\n${reacts(set) ? LIVELY : ""}${flashes(set) ? KNOCKS : ""}${seesPokes(set) ? POKES : ""}${KINDS[set] ? KIND : ""}\n${shader.fragmentShader}`
     // The picture's alpha isn't how see-through it is, so put that back for when Dice So Nice fades the dice out
     .replace("#include <map_fragment>", `#include <map_fragment>
     float dndRoom = clamp((sampledDiffuseColor.a - 0.1) / 0.9, 0.0, 1.0);
@@ -99,6 +121,7 @@ export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
       dndBest = max(dndMood, 0.0) * smoothstep(0.05, 0.5, dndSince);
       dndWorst = max(-dndMood, 0.0) * smoothstep(0.3, 1.8, dndSince);` : ""}
       ${flashes(set) ? `dndHit = dndHitHard * exp(-clamp(time - dndHitAt, 0.0, 99.0) * ${HIT_FADE.toFixed(1)});` : ""}
+      ${seesPokes(set) ? "dndPoke = clamp(time - dndPokeAt, 0.0, 9999.0);" : ""}
       { ${LOOKS[set]} }${reacts(set) && !ownWay(set) ? SWELL : ""}
       ${ownWay(set) ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * 0.35), dndDrained);" : ""}
       diffuseColor.rgb = mix(diffuseColor.rgb, clamp(paint, 0.0, 1.0), dndRoom);
