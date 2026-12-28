@@ -6,64 +6,64 @@ Roll with dice from World of Warcraft in Foundry VTT. There are 12 sets for [Dic
 
 > **For personal use only.** You're welcome to install the module and roll its dice in your own games. Please don't copy, reuse, share or republish any of it. Only Foundry Gaming, which makes Foundry VTT, may distribute it. This isn't an open source project, and contributions aren't accepted. See the [LICENSE](LICENSE).
 
-[Installing](#installing) · [Choosing your dice](#choosing-your-dice) · [Settings](#settings) · [Coins](#coins) · [Hidden rolls](#hidden-rolls) · [The dice](#the-dice) · [Sogrom's other dice](#sogroms-other-dice)
+[The dice](#the-dice) · [Installing](#installing) · [Choosing your dice](#choosing-your-dice) · [Settings](#settings) · [Coins](#coins) · [Hidden rolls](#hidden-rolls) · [Sogrom's other dice](#sogroms-other-dice)
 
 ## The dice
 
-Every set has a d2, d4, d6, d8, d10, d12, d20, d100, a Fate die (`/roll 1df`) and a coin. Sets marked 🔆 also glow, and sets marked 🐾 leave a trail.
+Every set has a d2, d4, d6, d8, d10, d12, d20, d100, a Fate die (`/roll 1df`) and a coin. These are the d20s, as they look in Foundry. Sets marked 🔆 also glow, and sets marked 🐾 leave a trail.
 
 <table>
   <tr>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/alliance/picture.webp" width="128" alt="The Alliance d20"><br>
+      <img src="docs/moving/alliance.webp" width="190" alt="The Alliance d20"><br>
       <b>The Alliance</b><br>The lion crest in gold, on rippling royal blue
     </td>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/horde/picture.webp" width="128" alt="The Horde d20"><br>
+      <img src="docs/moving/horde.webp" width="190" alt="The Horde d20"><br>
       <b>The Horde</b><br>The Horde's crest in black, on rippling red
     </td>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/nightelf/picture.webp" width="128" alt="Night Elves d20"><br>
+      <img src="docs/moving/nightelf.webp" width="190" alt="Night Elves d20"><br>
       <b>Night Elves 🔆</b><br>Moonlight over owls and moons, and falling purple leaves
     </td>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/bloodelf/picture.webp" width="128" alt="Blood Elves d20"><br>
+      <img src="docs/moving/bloodelf.webp" width="190" alt="Blood Elves d20"><br>
       <b>Blood Elves 🔆</b><br>The Sunwell's gold rays, turning on crimson
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/pandaria/picture.webp" width="128" alt="Pandaria d20"><br>
+      <img src="docs/moving/pandaria.webp" width="190" alt="Pandaria d20"><br>
       <b>Pandaria</b><br>Ink-brush mountains, drifting in the mist on jade
     </td>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/murloc/picture.webp" width="128" alt="Murlocs d20"><br>
+      <img src="docs/moving/murloc.webp" width="190" alt="Murlocs d20"><br>
       <b>Murlocs</b><br>Wet scales, orange fins, bubbles and bulging eyes
     </td>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/fel/picture.webp" width="128" alt="Fel Fire d20"><br>
+      <img src="docs/moving/fel.webp" width="190" alt="Fel Fire d20"><br>
       <b>Fel Fire 🔆 🐾</b><br>The Burning Legion's green fire
     </td>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/lichking/picture.webp" width="128" alt="The Lich King d20"><br>
+      <img src="docs/moving/lichking.webp" width="190" alt="The Lich King d20"><br>
       <b>The Lich King 🔆 🐾</b><br>Frostmourne's runes, waking in the snow
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/deathwing/picture.webp" width="128" alt="Deathwing d20"><br>
+      <img src="docs/moving/deathwing.webp" width="190" alt="Deathwing d20"><br>
       <b>Deathwing 🔆 🐾</b><br>Metal plates, heaving apart over the fire inside
     </td>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/oldgods/picture.webp" width="128" alt="The Old Gods d20"><br>
+      <img src="docs/moving/oldgods.webp" width="190" alt="The Old Gods d20"><br>
       <b>The Old Gods</b><br>Tentacles that creep in from the edges
     </td>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/hearthstone/picture.webp" width="128" alt="Hearthstone d20"><br>
+      <img src="docs/moving/hearthstone.webp" width="190" alt="Hearthstone d20"><br>
       <b>Hearthstone 🔆</b><br>Its blue spiral, winding up as it's cast
     </td>
     <td align="center" valign="top" width="200">
-      <img src="assets/dice/epicloot/picture.webp" width="128" alt="Epic Loot d20"><br>
+      <img src="docs/moving/epicloot.webp" width="190" alt="Epic Loot d20"><br>
       <b>Epic Loot</b><br>A gem that goes from poor to legendary
     </td>
   </tr>
