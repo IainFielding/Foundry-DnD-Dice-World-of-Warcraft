@@ -25,6 +25,10 @@
  *
  * and can change where it is: `turn`, its angle round the die, `far` and `high`, against how far the die reaches, `spin`, its own
  * angle, `grow`, its size, and `level`, which is 0 to have it tumble with the die. `paint`, `shine`, `glow`, `rough` and `metal` are as in a look.
+ *
+ * If its shape is `tendril`, they grow out of the die instead, and lie on the table. `tip` is how far along one this is, from 0 at the die
+ * to 1. `far` is where its end lies, `grow` how thick it is, `sway` how much it waves, and `stretch`, from 0 to 1, how far it reaches for the
+ * nearest die, such as `smoothstep(0.0, 0.35, close)`. `spin` and `level` do nothing.
  */
 export const BENDS = {};
 export const ORBITS = {};
