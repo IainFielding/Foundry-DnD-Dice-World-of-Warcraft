@@ -31,6 +31,9 @@ const seesPokes = set => /\bdndPoke\b/.test(LOOKS[set]);
 /** Whether a set's dice do anything when they're clicked. */
 export const pokes = set => seesPokes(set) || /\bpoke\b/.test(BENDS[set] ?? "");
 
+/** Whether a set's kinds bend in their own ways. */
+const bendsByKind = set => !!KINDS[set] && /\bkind\b/.test(BENDS[set] ?? "");
+
 /** What a set that glows does if it has no way of its own. Its light swells as it lands on its highest number, and sinks on its lowest. */
 const SWELL = /* glsl */`
       float dndSwell = (1.0 + (dndBest * (0.35 + (0.12 * sin(dndSince * 2.4)) + (0.9 * exp(-dndSince * 2.2))))) * (1.0 - (0.75 * dndWorst));
@@ -71,6 +74,7 @@ const bend = set => !BENDS[set] ? "" : /* glsl */`
       float time = dndTime, size = dndReach, since = clamp(time - dndHitAt, 0.0, 99.0);
       float hit = dndHitHard * exp(-since * ${HIT_FADE.toFixed(1)});
       ${pokes(set) ? "float poke = clamp(time - dndPokeAt, 0.0, 9999.0);" : ""}
+      ${bendsByKind(set) ? "float kind = dndKind;" : ""}
       { ${BENDS[set]} }
       transformed = at;
     }`;
@@ -90,7 +94,7 @@ const bend = set => !BENDS[set] ? "" : /* glsl */`
 export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
   Object.assign(shader.uniforms, { dndTime: time, dndIcons: icons, dndCrests: crests, dndReach: { value: reach }, dndLow: { value: low },
     dndClass: { value: Math.max(0, classNumber(set)) } });
-  const senses = BENDS[set] ? `uniform float dndTime, dndReach, dndHitAt, dndHitHard${pokes(set) ? ", dndPokeAt" : ""};\n` : "";
+  const senses = BENDS[set] ? `uniform float dndTime, dndReach, dndHitAt, dndHitHard${pokes(set) ? ", dndPokeAt" : ""};${bendsByKind(set) ? KIND : ""}\n` : "";
   shader.vertexShader = `${senses}varying vec3 dndSpot;\nvarying vec3 dndEye;\nvarying vec2 dndPlaceOnMap;\n${shader.vertexShader}`
     .replace("#include <begin_vertex>", `#include <begin_vertex>
     dndSpot = position;
