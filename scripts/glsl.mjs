@@ -42,6 +42,11 @@ export const POKES = /* glsl */`
   uniform float dndPokeAt;
   float dndPoke;                // How long ago that was, in seconds. It's huge if nobody has`;
 
+/** What a look's made of, if it says: how rough, and how much like metal, from 0 to 1. Below 0 it's as the model has it. */
+export const SURFACE = /* glsl */`
+  float dndRough = -1.0;
+  float dndMetal = -1.0;`;
+
 /** Which kind of a set it is, for those with several to pick from. */
 export const KIND = /* glsl */`
   uniform float dndKind;`;

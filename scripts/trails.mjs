@@ -117,6 +117,16 @@ export const HAS_TRAILS = Object.keys(TRAILS).length > 0;
 /** Whether a set leaves its trail until a player chooses. */
 export const startsOn = set => !TRAILS[set].off;
 
+/**
+ * The trail one of a set's kinds leaves, or null if that kind leaves none.
+ * @param {object} trail   One of {@link TRAILS}.
+ * @param {string|number} [kind]
+ */
+export function trailOf({ kinds, ...trail }, kind = 0) {
+  const own = kinds?.[kind];
+  return own === null ? null : { ...trail, ...own };
+}
+
 /** A colour such as "e0a836", in the linear light that shaders work in. */
 const linear = hex => [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
 
@@ -262,11 +272,13 @@ export function useTrails(dice3d, redraw, icons, three) {
       const scene = dice3d.box?.scene;
       // A hidden roll gives nothing away
       if ( !scene || !dice?.parent || dice.options?.ghost || dice.options?.secret || !leftOn(dice, "trail", startsOn(set)) ) return;
+      const own = trailOf(trail, leftOn(dice, "kind", 0));
+      if ( !own ) return;
       const size = dice3d.box.dicefactory?.baseScale ?? dice3d.DiceFactory.baseScale;
       if ( !(size > 0) ) return;
       material.uniforms.lift.value = size * 0.004;
       if ( mesh.parent !== scene ) scene.add(mesh);
-      following.add({ mesh: dice, trail, size, rolling: true });
+      following.add({ mesh: dice, trail: own, size, rolling: true });
     });
     system.on(2, ({ dice } = {}) => {
       for ( const die of following ) if ( die.mesh === dice ) die.rolling = false;
