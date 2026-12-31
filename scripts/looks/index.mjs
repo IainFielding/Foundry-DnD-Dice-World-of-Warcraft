@@ -14,6 +14,9 @@
  * uses `dndBest` and `dndWorst`, which go from 0 to 1 as each comes on, and `dndSince`, the seconds since it landed.
  *
  * `dndHit` jumps up to 1 when a die hits something, and fades in about a second. `dndPoke` is the seconds since someone clicked it.
+ * `dndNear` is which way the nearest die is and `dndClose` how close, from 0 to 1. `dndKin` is how close the nearest of the same set is,
+ * and `dndTogether` the seconds there's been one about, so that something can go faster in company without jumping.
+ *
  * extras.mjs has what else a set can do: bend, and come in several kinds, which are `dndKind`.
  *
  * "#e0a836" is a colour and "@bat" a picture: see ../glsl.mjs.
