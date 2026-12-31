@@ -8,6 +8,8 @@
  * and sets `paint`, its colour. It can also set `shine`, light it gives out, `rim`, the light of the seams between the sides, and
  * `glow`, light that spills off the die. Glow draws the table twice, so it's only for things that give off light.
  *
+ * `dndRough` and `dndMetal`, from 0 to 1, are how rough it is and how much like metal. A look that doesn't set them is as its model is.
+ *
  * A set that glows shines brighter when a die rolls its highest number, and dims at its lowest. For its own way to react, a look
  * uses `dndBest` and `dndWorst`, which go from 0 to 1 as each comes on, and `dndSince`, the seconds since it landed.
  *

@@ -1,5 +1,5 @@
 import { offer, systemId } from "./dice.mjs";
-import { HIT_FADE, KIND, KNOCKS, LIVELY, POKES, TOOLS, glsl } from "./glsl.mjs";
+import { HIT_FADE, KIND, KNOCKS, LIVELY, POKES, SURFACE, TOOLS, glsl } from "./glsl.mjs";
 import { BENDS, KINDS } from "./looks/extras.mjs";
 import { CODE } from "./looks/index.mjs";
 import { classNumber, crestLoader } from "./pictures.mjs";
@@ -18,6 +18,9 @@ const ownWay = set => /\bdnd(Best|Mood|Since|Worst)\b/.test(LOOKS[set]);
 
 /** Whether a set's dice react to what they roll: those with their own way, and all that glow. */
 export const reacts = set => ownWay(set) || glows(set);
+
+/** Whether a set's look says what it's made of. */
+const surfaced = set => /\bdnd(Metal|Rough)\b/.test(LOOKS[set]);
 
 /** Whether a set's dice flash when they hit something. */
 export const flashes = set => /\bdndHit\b/.test(LOOKS[set]);
@@ -100,7 +103,7 @@ export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
     dndSpot = position;
     dndPlaceOnMap = vMapUv * 7.0;
     dndEye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;${bend(set)}`);
-  shader.fragmentShader = `${TOOLS}\n${reacts(set) ? LIVELY : ""}${flashes(set) ? KNOCKS : ""}${seesPokes(set) ? POKES : ""}${KINDS[set] ? KIND : ""}\n${shader.fragmentShader}`
+  shader.fragmentShader = `${TOOLS}\n${reacts(set) ? LIVELY : ""}${flashes(set) ? KNOCKS : ""}${seesPokes(set) ? POKES : ""}${KINDS[set] ? KIND : ""}${surfaced(set) ? SURFACE : ""}\n${shader.fragmentShader}`
     // The picture's alpha isn't how see-through it is, so put that back for when Dice So Nice fades the dice out
     .replace("#include <map_fragment>", `#include <map_fragment>
     float dndRoom = clamp((sampledDiffuseColor.a - 0.1) / 0.9, 0.0, 1.0);
@@ -133,6 +136,10 @@ export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
       // Kept low, or it hides the numbers
       dndGlow = (max(glow, 0.0) * dndRoom * 0.5) + (rim * dndSeam * 0.2);
     }`);
+  // The numbers and the edges stay as the model has them
+  if ( surfaced(set) ) shader.fragmentShader = shader.fragmentShader.replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>
+    if ( dndRough >= 0.0 ) roughnessFactor = mix(roughnessFactor, clamp(dndRough, 0.0, 1.0), dndRoom);
+    if ( dndMetal >= 0.0 ) metalnessFactor = mix(metalnessFactor, clamp(dndMetal, 0.0, 1.0), dndRoom);`);
   if ( glows(set) ) shader.fragmentShader = shader.fragmentShader.replace("#include <lights_physical_fragment>",
     `diceGlow += dndGlow;\n    ${GLOW_ONLY}\n    #include <lights_physical_fragment>`);
 }

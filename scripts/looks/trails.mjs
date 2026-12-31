@@ -11,6 +11,7 @@
  * - `grow`     how much bigger it gets
  * - `glow`     how much of its light spills out
  * - `dull`     that slime has no spots of wet shine on it
+ * - `kinds`    what's different for each of the set's kinds, by number, such as { 1: { colours: [...] } }, or null for none
  * - `also`     something else now and then, with how often
  * - `off`      that it only leaves one if a player turns it on
  */
