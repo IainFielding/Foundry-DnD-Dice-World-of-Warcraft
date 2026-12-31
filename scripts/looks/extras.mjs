@@ -10,6 +10,7 @@
  * - `kind`    which kind it is, from 0, if the set has `KINDS`
  * - `near`    which way the nearest die is, and `close`, how close, from 0 to 1, when they touch
  * - `kin`     how close the nearest of the same set is, and `together`, how many seconds there's been one about
+ * - `hurt`    how hurt the roller's character is, from 0 to 1, if they've asked for that to show
  *
  * It's best kept to squashing, leaning and shifting, as the sides are flat and have few points to move.
  *
@@ -20,7 +21,7 @@
  * `ORBITS` is GLSL for what orbits the die. Its shapes are in the model: see tools/dice/orbits.json. It's run for each piece, and has:
  *
  * - `piece`   which one it is, from 0, and `part`, how far round that is, from 0 to 1. `own` is three numbers of its own
- * - `time`, `hit`, `kind`, `close`, `kin` and `together`, as a bend has, and `toward`, the angle round to the nearest die
+ * - `time`, `hit`, `kind`, `close`, `kin`, `together` and `hurt`, as a bend has, and `toward`, the angle round to the nearest die
  *
  * and can change where it is: `turn`, its angle round the die, `far` and `high`, against how far the die reaches, `spin`, its own
  * angle, `grow`, its size, and `level`, which is 0 to have it tumble with the die. `paint`, `shine`, `glow`, `rough` and `metal` are as in a look.

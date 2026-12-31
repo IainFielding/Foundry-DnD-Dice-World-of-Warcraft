@@ -17,6 +17,9 @@
  * `dndNear` is which way the nearest die is and `dndClose` how close, from 0 to 1. `dndKin` is how close the nearest of the same set is,
  * and `dndTogether` the seconds there's been one about, so that something can go faster in company without jumping.
  *
+ * `dndHurt` is how hurt the character of whoever rolled it is, from 0 to 1. It's 0 unless they've turned that on, so a set has to look right
+ * without it.
+ *
  * extras.mjs has what else a set can do: bend, and come in several kinds, which are `dndKind`.
  *
  * "#e0a836" is a colour and "@bat" a picture: see ../glsl.mjs.

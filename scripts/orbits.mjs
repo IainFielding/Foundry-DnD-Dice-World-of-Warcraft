@@ -6,7 +6,7 @@
  * Ghost dice and coins have none.
  */
 
-import { HIT_FADE, KIND, NEAR, NEAR_WORDS, asks, glsl } from "./glsl.mjs";
+import { HIT_FADE, HURT, KIND, NEAR, NEAR_WORDS, asks, glsl } from "./glsl.mjs";
 import { KINDS, ORBITS } from "./looks/extras.mjs";
 
 const uses = (set, words) => asks(ORBITS[set], words);
@@ -16,6 +16,9 @@ export const orbitFeels = set => uses(set, "hit");
 
 /** Whether it goes by what's near the die on the table. */
 export const orbitNotices = set => uses(set, "near|toward|close|kin|together");
+
+/** Whether it goes by how hurt a character is. */
+export const orbitMinds = set => uses(set, "hurt");
 
 /** Whether it gives off light that spills. */
 export const orbitGlows = set => /\bglow =/.test(ORBITS[set] ?? "");
@@ -29,6 +32,7 @@ const WHERE = set => /* glsl */`
     ${orbitFeels(set) ? `float hit = dndHitHard * exp(-clamp(time - dndHitAt, 0.0, 99.0) * ${HIT_FADE.toFixed(1)});` : ""}
     ${KINDS[set] && uses(set, "kind") ? "float kind = dndKind;" : ""}
     ${orbitNotices(set) ? NEAR_WORDS : ""}
+    ${orbitMinds(set) ? "float hurt = dndHurt;" : ""}
     float turn = (part * 6.28318) + (time * 0.6), far = 1.3, high = 0.0, spin = 0.0, grow = 1.0, level = 1.0;
     float rough = 0.4, metal = 0.0;
     vec3 paint = vec3(0.5), shine = vec3(0.0), glow = vec3(0.0);
@@ -61,7 +65,7 @@ export function addOrbit(shader, set, { count, size, reach }, time, glowOnly) {
   Object.assign(shader.uniforms, { dndTime: time, dndPieces: { value: count }, dndSize: { value: size }, dndReach: { value: reach } });
   const passed = "varying vec3 dndPaint, dndShine, dndSpill;\nvarying vec2 dndSurface;\n";
   shader.vertexShader = `uniform float dndTime, dndPieces, dndSize, dndReach${orbitFeels(set) ? ", dndHitAt, dndHitHard" : ""};${
-    KINDS[set] && uses(set, "kind") ? KIND : ""}${orbitNotices(set) ? NEAR : ""}\n${passed}${shader.vertexShader}`
+    KINDS[set] && uses(set, "kind") ? KIND : ""}${orbitNotices(set) ? NEAR : ""}${orbitMinds(set) ? HURT : ""}\n${passed}${shader.vertexShader}`
     .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>${WHERE(set)}
     objectNormal = dndFaces * objectNormal;`)
     .replace("#include <begin_vertex>", `#include <begin_vertex>
