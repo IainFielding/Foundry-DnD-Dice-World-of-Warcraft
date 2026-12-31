@@ -7,6 +7,7 @@
  * - `hit`     jumps up to 1 when it hits something, and fades in about a second. `since` is the seconds since then
  * - `poke`    the seconds since someone clicked it, which is huge if nobody has
  * - `time`    in seconds
+ * - `kind`    which kind it is, from 0, if the set has `KINDS`
  *
  * It's best kept to squashing, leaning and shifting, as the sides are flat and have few points to move.
  *
