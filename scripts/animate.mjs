@@ -1,8 +1,8 @@
 import { offer, systemId } from "./dice.mjs";
-import { HIT_FADE, KIND, KNOCKS, LIVELY, POKES, SURFACE, TOOLS, glsl } from "./glsl.mjs";
+import { HIT_FADE, KIND, KNOCKS, LIVELY, NEAR, NEAR_WORDS, POKES, SURFACE, TOOLS, asks, glsl } from "./glsl.mjs";
 import { BENDS, KINDS, ORBITS } from "./looks/extras.mjs";
 import { CODE } from "./looks/index.mjs";
-import { addOrbit, isOrbit, orbitFeels, orbitGlows } from "./orbits.mjs";
+import { addOrbit, isOrbit, orbitFeels, orbitGlows, orbitNotices } from "./orbits.mjs";
 import { classNumber, crestLoader } from "./pictures.mjs";
 
 /** What moves on every set, by set. scripts/looks/index.mjs says how they're written. */
@@ -11,8 +11,15 @@ export const LOOKS = Object.fromEntries(Object.entries(CODE).map(([set, code]) =
 /** Whether a set gives off light that spills off the die. */
 export const glows = set => /\bglow =/.test(LOOKS[set]);
 
+/** Whether a set's look, or its bend, goes by what's near it on the table. */
+const looksRound = set => asks(LOOKS[set], "dnd(Near|Toward|Close|Kin|Together)");
+const bendsRound = set => asks(BENDS[set], "near|toward|close|kin|together");
+
+/** Whether a set's dice notice others on the table. */
+export const notices = set => looksRound(set) || bendsRound(set) || orbitNotices(set);
+
 /** Whether a set's look or shape changes with time, or anything orbits it. Those that don't needn't be drawn again. */
-export const moves = set => /\btime\b/.test(LOOKS[set]) || !!BENDS[set] || !!ORBITS[set];
+export const moves = set => /\btime\b/.test(LOOKS[set]) || !!BENDS[set] || !!ORBITS[set] || notices(set);
 
 /** Whether a set's look has its own way to react to what its die rolled. */
 const ownWay = set => /\bdnd(Best|Mood|Since|Worst)\b/.test(LOOKS[set]);
@@ -79,6 +86,7 @@ const bend = set => !BENDS[set] ? "" : /* glsl */`
       float hit = dndHitHard * exp(-since * ${HIT_FADE.toFixed(1)});
       ${pokes(set) ? "float poke = clamp(time - dndPokeAt, 0.0, 9999.0);" : ""}
       ${bendsByKind(set) ? "float kind = dndKind;" : ""}
+      ${bendsRound(set) ? NEAR_WORDS : ""}
       { ${BENDS[set]} }
       transformed = at;
     }`;
@@ -98,13 +106,13 @@ const bend = set => !BENDS[set] ? "" : /* glsl */`
 export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
   Object.assign(shader.uniforms, { dndTime: time, dndIcons: icons, dndCrests: crests, dndReach: { value: reach }, dndLow: { value: low },
     dndClass: { value: Math.max(0, classNumber(set)) } });
-  const senses = BENDS[set] ? `uniform float dndTime, dndReach, dndHitAt, dndHitHard${pokes(set) ? ", dndPokeAt" : ""};${bendsByKind(set) ? KIND : ""}\n` : "";
+  const senses = BENDS[set] ? `uniform float dndTime, dndReach, dndHitAt, dndHitHard${pokes(set) ? ", dndPokeAt" : ""};${bendsByKind(set) ? KIND : ""}${bendsRound(set) ? NEAR : ""}\n` : "";
   shader.vertexShader = `${senses}varying vec3 dndSpot;\nvarying vec3 dndEye;\nvarying vec2 dndPlaceOnMap;\n${shader.vertexShader}`
     .replace("#include <begin_vertex>", `#include <begin_vertex>
     dndSpot = position;
     dndPlaceOnMap = vMapUv * 7.0;
     dndEye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;${bend(set)}`);
-  shader.fragmentShader = `${TOOLS}\n${reacts(set) ? LIVELY : ""}${flashes(set) ? KNOCKS : ""}${seesPokes(set) ? POKES : ""}${KINDS[set] ? KIND : ""}${surfaced(set) ? SURFACE : ""}\n${shader.fragmentShader}`
+  shader.fragmentShader = `${TOOLS}\n${reacts(set) ? LIVELY : ""}${flashes(set) ? KNOCKS : ""}${seesPokes(set) ? POKES : ""}${KINDS[set] ? KIND : ""}${surfaced(set) ? SURFACE : ""}${looksRound(set) ? NEAR : ""}\n${shader.fragmentShader}`
     // The picture's alpha isn't how see-through it is, so put that back for when Dice So Nice fades the dice out
     .replace("#include <map_fragment>", `#include <map_fragment>
     float dndRoom = clamp((sampledDiffuseColor.a - 0.1) / 0.9, 0.0, 1.0);

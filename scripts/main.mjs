@@ -7,6 +7,7 @@ import { useHits } from "./hits.mjs";
 import { offerKinds } from "./kinds.mjs";
 import { marksFor, useMarks } from "./marks.mjs";
 import { offerMoods, useMoods } from "./moods.mjs";
+import { useNeighbours } from "./near.mjs";
 import { loadIcons, loadThree } from "./pictures.mjs";
 import { HAS_TRAILS, offerTrails, useTrails } from "./trails.mjs";
 import { useWarmUp } from "./warm.mjs";
@@ -27,6 +28,7 @@ Hooks.once("diceSoNiceReady", dice3d => {
   const pictures = animateDice(dice3d, redraw);
   useMoods(dice3d);
   useHits(dice3d);
+  useNeighbours(dice3d);
   useWarmUp(dice3d);
   Promise.all([
     loadIcons(pictures.icons),

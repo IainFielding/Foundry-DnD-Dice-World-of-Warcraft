@@ -47,6 +47,20 @@ export const SURFACE = /* glsl */`
   float dndRough = -1.0;
   float dndMetal = -1.0;`;
 
+/** What else is on the table, for the sets that notice. It's left out of the others' shaders. */
+export const NEAR = /* glsl */`
+  uniform vec3 dndNear;         // Which way the nearest die is, in this die's own directions. All 0 until there's been one
+  uniform float dndToward;      // The same as an angle round the die, on the table
+  uniform float dndClose;       // How close it is, from 0 to 1, when they touch
+  uniform float dndKin;         // How close the nearest of the same set is
+  uniform float dndTogether;    // How long there's been one of those about, in seconds. It goes slower the further off it is`;
+
+/** The same, by the shorter names that bends and orbits use. */
+export const NEAR_WORDS = "float toward = dndToward, close = dndClose, kin = dndKin, together = dndTogether; vec3 near = dndNear;";
+
+/** Whether some code uses any of these words, other than in a comment. */
+export const asks = (code, words) => new RegExp(`\\b(${words})\\b`).test((code ?? "").replace(/\/\/.*$/gm, ""));
+
 /** Which kind of a set it is, for those with several to pick from. */
 export const KIND = /* glsl */`
   uniform float dndKind;`;
