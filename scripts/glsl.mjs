@@ -52,6 +52,7 @@ export const NEAR = /* glsl */`
   uniform vec3 dndNear;         // Which way the nearest die is, in this die's own directions. All 0 until there's been one
   uniform float dndToward;      // The same as an angle round the die, on the table
   uniform float dndClose;       // How close it is, from 0 to 1, when they touch
+  uniform float dndApart;       // How far off its middle is, in the table's units. Only tendrils use this
   uniform float dndKin;         // How close the nearest of the same set is
   uniform float dndTogether;    // How long there's been one of those about, in seconds. It goes slower the further off it is`;
 
