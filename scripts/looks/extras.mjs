@@ -14,7 +14,16 @@
  * `KINDS` is how many kinds of it there are to pick from, which its look has as `dndKind`, from 0. Their names are in `lang`.
  *
  * `DAMAGE` is the sets that are for a type of damage, and have its name. Players and the GM can have them thrown for it: see ../damage.mjs.
+ *
+ * `ORBITS` is GLSL for what orbits the die. Its shapes are in the model: see tools/dice/orbits.json. It's run for each piece, and has:
+ *
+ * - `piece`   which one it is, from 0, and `part`, how far round that is, from 0 to 1. `own` is three numbers of its own
+ * - `time`, `hit` and `kind`, as a bend has
+ *
+ * and can change where it is: `turn`, its angle round the die, `far` and `high`, against how far the die reaches, `spin`, its own
+ * angle, `grow`, its size, and `level`, which is 0 to have it tumble with the die. `paint`, `shine`, `glow`, `rough` and `metal` are as in a look.
  */
 export const BENDS = {};
+export const ORBITS = {};
 export const KINDS = {};
 export const DAMAGE = [];
