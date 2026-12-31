@@ -125,6 +125,19 @@ export const TOOLS = /* glsl */`
     vec3 near = dndSpot - (dndInto * dot(dndSpot, dndInto));
     return exp(-dot(near, near) / (size * size));
   }
+  // A solid ball inside the die, as if its sides were glass. Gives how much of it is here, from 0 to 1, and which way it faces where
+  // we see it. It's the same ball through every side. A "size" of 1 would touch the nearest side. To look back at whoever's looking,
+  // an eye's pupil is where "faces" is close to normalize(dndEye). The d2's flat, so its ball is squashed to fit
+  float dndBall(float size, out vec3 faces) {
+    float side = dot(dndSpot, dndFacing);
+    bool thin = side < (dndReach * 0.5);
+    float wide = size * (thin ? dndReach * 0.6 : side), tall = thin ? (wide * 1.2) / max(side, 0.001) : 1.0;
+    vec3 from = dndSpot + (dndFacing * side * (tall - 1.0));
+    vec3 way = normalize(dndInto + (dndFacing * dot(dndInto, dndFacing) * (tall - 1.0)));
+    float along = dot(from, way), off = max(dot(from, from) - (along * along), 0.0), soft = max(dndPixel, wide * 0.01);
+    faces = normalize(from - (way * (along + sqrt(max((wide * wide) - off, 0.0)))));
+    return 1.0 - smoothstep(wide - soft, wide + soft, sqrt(off));
+  }
   // Squares "size" wide with a picture in each. Gives where this is on the nearest one, from -1 to 1 each way, and its own numbers
   vec2 dndPlace(vec2 p, float size, out vec3 which) {
     p.x += mod(floor(p.y / size), 2.0) * size * 0.5;
