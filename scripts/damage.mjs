@@ -14,7 +14,7 @@ export const CHOICE = "damage";
 const DSN = "dice-so-nice";
 
 // The options of a player's usual dice that these follow, if those are ours too
-const SHARED = ["animate", "mark", "react", "trail"];
+const SHARED = ["animate", "hurt", "mark", "react", "trail"];
 
 /**
  * What a die is thrown for, once Dice So Nice has noted it. That's from the roll, such as D&D's, or its formula, such as 2d6[fire].

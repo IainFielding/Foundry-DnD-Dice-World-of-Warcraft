@@ -58,6 +58,10 @@ export const NEAR = /* glsl */`
 /** The same, by the shorter names that bends and orbits use. */
 export const NEAR_WORDS = "float toward = dndToward, close = dndClose, kin = dndKin, together = dndTogether; vec3 near = dndNear;";
 
+/** How hurt the character of whoever rolled it is, for the sets that show it. It's left out of the others' shaders. */
+export const HURT = /* glsl */`
+  uniform float dndHurt;        // From 0, not at all, to 1, down. It's 0 unless they've asked for it to show`;
+
 /** Whether some code uses any of these words, other than in a comment. */
 export const asks = (code, words) => new RegExp(`\\b(${words})\\b`).test((code ?? "").replace(/\/\/.*$/gm, ""));
 
