@@ -2,6 +2,7 @@ import { animateDice, keepDrawing, offerMovement } from "./animate.mjs";
 import { useCoins } from "./coins.mjs";
 import { offerDamage } from "./damage.mjs";
 import { MODULE_ID, registerDice } from "./dice.mjs";
+import { offerDrag, useDrag } from "./drag.mjs";
 import { useGhosts } from "./ghosts.mjs";
 import { offerHealth, useHealth } from "./health.mjs";
 import { useHits } from "./hits.mjs";
@@ -26,12 +27,14 @@ Hooks.once("diceSoNiceReady", dice3d => {
   offerTrails(dice3d.DiceFactory, localize);
   offerMoods(dice3d.DiceFactory, localize);
   offerHealth(dice3d.DiceFactory, localize);
+  offerDrag(dice3d.DiceFactory, localize);
   const redraw = keepDrawing(dice3d);
   const pictures = animateDice(dice3d, redraw);
   useMoods(dice3d);
   useHits(dice3d);
   useNeighbours(dice3d);
   useHealth(dice3d);
+  useDrag(dice3d);
   useWarmUp(dice3d);
   Promise.all([
     loadIcons(pictures.icons),
