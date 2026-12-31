@@ -29,8 +29,11 @@
  * If its shape is `tendril`, they grow out of the die instead, and lie on the table. `tip` is how far along one this is, from 0 at the die
  * to 1. `far` is where its end lies, `grow` how thick it is, `sway` how much it waves, and `stretch`, from 0 to 1, how far it reaches for the
  * nearest die, such as `smoothstep(0.0, 0.35, close)`. `spin` and `level` do nothing.
+ *
+ * `DRAGS` is the sets whose tendrils can drag the die they've caught closer, for players who ask: see ../drag.mjs.
  */
 export const BENDS = {};
 export const ORBITS = {};
 export const KINDS = {};
+export const DRAGS = [];
 export const DAMAGE = [];
