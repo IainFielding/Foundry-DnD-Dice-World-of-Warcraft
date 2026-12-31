@@ -1,7 +1,8 @@
 import { offer, systemId } from "./dice.mjs";
 import { HIT_FADE, KIND, KNOCKS, LIVELY, POKES, SURFACE, TOOLS, glsl } from "./glsl.mjs";
-import { BENDS, KINDS } from "./looks/extras.mjs";
+import { BENDS, KINDS, ORBITS } from "./looks/extras.mjs";
 import { CODE } from "./looks/index.mjs";
+import { addOrbit, isOrbit, orbitFeels, orbitGlows } from "./orbits.mjs";
 import { classNumber, crestLoader } from "./pictures.mjs";
 
 /** What moves on every set, by set. scripts/looks/index.mjs says how they're written. */
@@ -10,8 +11,8 @@ export const LOOKS = Object.fromEntries(Object.entries(CODE).map(([set, code]) =
 /** Whether a set gives off light that spills off the die. */
 export const glows = set => /\bglow =/.test(LOOKS[set]);
 
-/** Whether a set's look or shape changes with time. Those that don't needn't be drawn again. */
-export const moves = set => /\btime\b/.test(LOOKS[set]) || !!BENDS[set];
+/** Whether a set's look or shape changes with time, or anything orbits it. Those that don't needn't be drawn again. */
+export const moves = set => /\btime\b/.test(LOOKS[set]) || !!BENDS[set] || !!ORBITS[set];
 
 /** Whether a set's look has its own way to react to what its die rolled. */
 const ownWay = set => /\bdnd(Best|Mood|Since|Worst)\b/.test(LOOKS[set]);
@@ -25,8 +26,8 @@ const surfaced = set => /\bdnd(Metal|Rough)\b/.test(LOOKS[set]);
 /** Whether a set's dice flash when they hit something. */
 export const flashes = set => /\bdndHit\b/.test(LOOKS[set]);
 
-/** Whether a set's dice do anything when they hit something: flash, or bend. */
-export const feels = set => flashes(set) || !!BENDS[set];
+/** Whether a set's dice do anything when they hit something: flash, bend, or move what orbits them. */
+export const feels = set => flashes(set) || !!BENDS[set] || orbitFeels(set);
 
 /** Whether a set's look minds being clicked. */
 const seesPokes = set => /\bdndPoke\b/.test(LOOKS[set]);
@@ -253,15 +254,18 @@ export function animateDice(dice3d, redraw = keepDrawing(dice3d)) {
     // Leave the material's `customProgramCacheKey` alone. Dice So Nice gives each changed shader a key of its own, so it isn't
     // shared with other dice, and throws our changes away if the key is anything else
     system.registerProcessMaterialCallback((type, material, appearance) => {
-      if ( !hasLook(material) ) return;
+      const orbits = isOrbit(material);
+      if ( !hasLook(material) && !orbits ) return;
       material.userData.animated = active(appearance);
-      if ( glows(set) ) material.userData.glow = true;
+      if ( orbits ? orbitGlows(set) : glows(set) ) material.userData.glow = true;
       if ( classNumber(set) >= 0 ) needCrests();
       if ( active(appearance) ) material.onBeforeRender = (renderer, scene) => redraw(scene);
     });
     system.registerBeforeShaderCompileCallback((shader, material) => {
       // Dice So Nice draws dice that use its clock on every frame, so only those that move have it
-      if ( hasLook(material) ) addLook(shader, set, material.userData, { ...pictures, time: active(material.userData.appearance) ? clock : stopped });
+      const time = active(material.userData.appearance) ? clock : stopped;
+      if ( hasLook(material) ) addLook(shader, set, material.userData, { ...pictures, time });
+      else if ( isOrbit(material) && ORBITS[set] ) addOrbit(shader, set, material.userData.orbit, time, GLOW_ONLY);
     });
   }
   return pictures;
