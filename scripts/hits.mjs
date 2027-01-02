@@ -1,6 +1,6 @@
 /**
  * Lets a set's dice feel things: hitting the table, its walls or each other, if its look uses `dndHit` or it bends, and being
- * clicked, if either uses `dndPoke` or `poke`. Dice So Nice says when, and how hard. Hidden rolls never feel a thing, and nor do
+ * clicked, if either or what orbits it uses `dndPoke` or `poke`. Dice So Nice says when, and how hard. Hidden rolls never feel a thing, and nor do
  * dice that stay still.
  */
 
@@ -22,7 +22,7 @@ const FEELING = Object.keys(LOOKS).filter(set => feels(set) || pokes(set));
 export function useHits(dice3d) {
   const clock = dice3d.uniforms?.time;
   if ( !clock ) return;
-  const numb = dice => !dice || dice.options?.ghost || dice.options?.secret || !leftOn(dice, "animate") || calm();
+  const numb = dice => !dice || dice.options?.ghost || !leftOn(dice, "animate") || calm();
   for ( const set of FEELING ) {
     const system = dice3d.DiceFactory?.systems?.get(systemId(set));
     if ( (typeof system?.on !== "function") || !system.addUniform ) continue;

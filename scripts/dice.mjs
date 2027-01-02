@@ -35,13 +35,16 @@ export function modelFile(set, type, ghost = false) {
 /** Where a set's picture is, for Dice So Nice's list of dice. */
 export const pictureFile = set => `modules/${MODULE_ID}/assets/dice/${set}/picture.webp`;
 
+/** The options that are on until a player turns them off. The rest are all theirs to turn on. */
+const STARTS_ON = ["animate"];
+
 /**
  * Whether whoever rolled a die left one of its set's options on. Dice So Nice keeps their choices with what the die's made of.
  * @param {object} dice     A die on the table.
  * @param {string} option   The option's id.
- * @param {boolean} [starts]   What it is if they never chose.
+ * @param {*} [starts]     What it is if they never chose.
  */
-export function leftOn(dice, option, starts = true) {
+export function leftOn(dice, option, starts = STARTS_ON.includes(option)) {
   let on = starts;
   dice.traverse?.(({ material }) => { on = material?.userData?.appearance?.systemSettings?.[option] ?? on; });
   return on;
@@ -71,18 +74,17 @@ export function ownUniforms(dice, name) {
 }
 
 /**
- * Add something to turn on or off to some sets' options in Dice So Nice's settings.
+ * Add something to turn on or off to some sets' options in Dice So Nice's settings. It starts off, unless it's one of {@link STARTS_ON}.
  * @param {object} factory   Dice So Nice's `DiceFactory`.
  * @param {string[]} sets
  * @param {string} id
  * @param {string} name      What players see.
- * @param {(set: string) => boolean} [starts]   Whether a set has it on until a player chooses.
  */
-export function offer(factory, sets, id, name, starts = () => true) {
+export function offer(factory, sets, id, name) {
   for ( const set of sets ) {
     const system = factory?.systems?.get(systemId(set));
     if ( !system?.addSettingBoolean ) continue;
-    system.addSettingBoolean({ id, name, defaultValue: starts(set) });
+    system.addSettingBoolean({ id, name, defaultValue: STARTS_ON.includes(id) });
     // It read what's saved when it was added, before it had this
     system.loadSettings();
   }

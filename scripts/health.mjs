@@ -2,7 +2,7 @@
  * Lets a set's dice show how hurt the character of whoever rolls them is, if its look, its bend or what orbits it asks. Everyone at the
  * table sees it, so it's off until that player turns it on for the set, in Dice So Nice's settings.
  *
- * The GM's dice never show it, and nor do hidden rolls, dice that stay still, or any for a player with Foundry's Photosensitive Mode on.
+ * The GM's dice never show it, and nor do hidden or private rolls, dice that stay still, or any for a player with Foundry's Photosensitive Mode on.
  */
 
 import { LOOKS, minds } from "./animate.mjs";
@@ -16,7 +16,7 @@ const minding = () => Object.keys(LOOKS).filter(minds);
  * @param {object} factory                    Dice So Nice's `DiceFactory`.
  * @param {(key: string) => string} localize
  */
-export const offerHealth = (factory, localize) => offer(factory, minding(), "hurt", localize("SOGROM_DND_DICE.Hurt.Name"), () => false);
+export const offerHealth = (factory, localize) => offer(factory, minding(), "hurt", localize("SOGROM_DND_DICE.Hurt.Name"));
 
 /**
  * How hurt a player's character is, from 0, not at all, to 1, down. It's 0 for the GM, someone with no character, or a game that
@@ -39,7 +39,7 @@ export function useHealth(dice3d) {
     if ( (typeof system?.on !== "function") || !system.addUniform ) continue;
     system.addUniform("dndHurt", 0);
     system.on(0, ({ dice } = {}) => {
-      if ( !dice || dice.options?.ghost || dice.options?.secret || calm() || !leftOn(dice, "hurt", false) || !leftOn(dice, "animate") ) return;
+      if ( !dice || dice.options?.ghost || dice.options?.secret || calm() || !leftOn(dice, "hurt") || !leftOn(dice, "animate") ) return;
       // Dice that stay on the table keep whose they are somewhere else
       const hurt = hurtOf(globalThis.game?.users?.get(dice.options?.owner ?? dice.userData?.ownerUserId));
       if ( hurt > 0 ) for ( const { dndHurt } of ownUniforms(dice, "dndHurt") ) dndHurt.value = hurt;

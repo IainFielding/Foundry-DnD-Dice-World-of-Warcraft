@@ -1,5 +1,5 @@
 /**
- * Lets a set's dice react to what they roll: all those that glow, and any whose look uses `dndBest`, `dndWorst` or `dndSince`.
+ * Lets a set's dice react to what they roll: all that move, in their own way if their look uses `dndBest`, `dndWorst` or `dndSince`.
  * Whoever rolls picks whether theirs do, in Dice So Nice's settings, and everyone sees the same.
  *
  * Dice of a set share a material, so each that reacts is given a copy of its own to keep its mood in. They all use the same shader.
@@ -20,7 +20,7 @@ const REACTING = Object.keys(LOOKS).filter(reacts);
  * @param {object} factory                    Dice So Nice's `DiceFactory`.
  * @param {(key: string) => string} localize
  */
-export const offerMoods = (factory, localize) => offer(factory, REACTING, "react", localize("SOGROM_DND_DICE.React.Name"), () => false);
+export const offerMoods = (factory, localize) => offer(factory, REACTING, "react", localize("SOGROM_DND_DICE.React.Name"));
 
 /**
  * What a d100 rolled, from either of its two dice. Dice So Nice throws the tens and then the ones, and each only knows its own
@@ -69,7 +69,7 @@ export function useMoods(dice3d) {
     system.addUniform("dndSeed", 0.4);
     const tell = (dice, mood, at) => {
       // A hidden roll gives nothing away, and dice that stay still don't react. Nor do any for a player who wants no flashing lights
-      if ( !dice || calm() || dice.options?.ghost || dice.options?.secret || !leftOn(dice, "react", false) || !leftOn(dice, "animate") ) return;
+      if ( !dice || calm() || dice.options?.ghost || !leftOn(dice, "react") || !leftOn(dice, "animate") ) return;
       for ( const uniforms of ownUniforms(dice, "dndMood") ) {
         uniforms.dndMood.value = mood;
         uniforms.dndMoodAt.value = at;

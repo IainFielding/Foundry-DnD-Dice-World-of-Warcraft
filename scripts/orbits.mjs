@@ -16,11 +16,17 @@ const uses = (set, words) => asks(ORBITS[set], words);
 /** Whether what orbits a set's dice minds them hitting something. */
 export const orbitFeels = set => uses(set, "hit");
 
+/** Whether it minds someone clicking them. */
+export const orbitPokes = set => uses(set, "poke");
+
 /** Whether it goes by what's near the die on the table. */
-export const orbitNotices = set => uses(set, "near|toward|close|kin|together|stretch");
+export const orbitNotices = set => uses(set, "near|toward|close|kin|together|grab|lag|stretch");
 
 /** Whether it goes by how hurt a character is. */
 export const orbitMinds = set => uses(set, "hurt");
+
+/** Whether it goes by what its die rolled. */
+const orbitReacts = set => uses(set, "best|worst");
 
 /** Whether it gives off light that spills. */
 export const orbitGlows = set => /\bglow =/.test(ORBITS[set] ?? "");
@@ -60,10 +66,22 @@ const REACHING = set => /* glsl */`
     vec3 rest = ((out_ * far) - table[1]) * dndReach;
     vec3 held = (ahead * ((${orbitNotices(set) ? "dndApart" : "0.0"} / scale) - (cos(hold) * 0.5 * dndReach))) + (((beside * sin(hold) * 0.5) + (table[1] * (own.y - 0.6) * 0.6)) * dndReach);
     vec3 end = mix(rest, held, reaching), over = mix(begin, end, 0.5) + (table[1] * dndReach * (0.35 + (0.5 * own.z)));
-    vec3 across = normalize(cross(end - begin, table[1])) * sway * dndReach * (1.0 - (reaching * tip));
+    if ( slack > 0.0 ) {
+      // Blown back by how far each half trails behind, but never longer than it is
+      vec4 blown = ${orbitNotices(set) ? "dndLag" : "vec4(0.0)"} * slack;
+      vec2 flat_ = vec2(cos(from), sin(from)), middle = (flat_ * (0.12 + (0.5 * far))) + (blown.xy * 1.3), tail = (flat_ * far) + (blown.zw * 1.8);
+      middle *= min(1.0, (0.7 * far) / max(length(middle), 0.001));
+      tail *= (far * (1.0 + (0.15 * min(length(blown.zw), 1.0)))) / max(length(tail), 0.35 * far);
+      vec3 lies = ((table[0] * tail.x) + (table[2] * tail.y) + (table[1] * (lift - 1.0))) * dndReach;
+      vec3 arch = ((table[0] * middle.x) + (table[2] * middle.y) + (table[1] * ((0.9 * lift) - 0.35))) * dndReach;
+      end = mix(lies, held, reaching);
+      over = mix(arch, mix(begin, end, 0.5) + (table[1] * dndReach * 0.5), reaching);
+    }
+    vec3 beside_ = normalize(cross(end - begin, table[1])) * dndReach * (1.0 - (reaching * tip)), across = beside_ * sway;
+    float bow = (tip * 4.2) + (own.x * 6.28318);
     float wave = (tip * 6.0) - (time * 2.0) + (piece * 1.7);
-    vec3 dndMiddle = dndPath(tip, begin, over, end, across * sin(wave), table[1], low);
-    vec3 ahead_ = normalize(dndPath(tip + 0.01, begin, over, end, across * sin(wave + 0.06), table[1], low) - dndMiddle);
+    vec3 dndMiddle = dndPath(tip, begin, over, end, (across * sin(wave)) + (beside_ * curl * sin(bow)), table[1], low);
+    vec3 ahead_ = normalize(dndPath(tip + 0.01, begin, over, end, (across * sin(wave + 0.06)) + (beside_ * curl * sin(bow + 0.042)), table[1], low) - dndMiddle);
     vec3 side = normalize(cross(ahead_, table[1]) + (out_ * 0.0001));
     mat3 dndFaces = mat3(side, cross(side, ahead_), ahead_);`;
 
@@ -71,11 +89,14 @@ const WHERE = (set, tendril) => /* glsl */`
     float piece = floor(uv.x + 0.5), part = piece / dndPieces, tip = uv.y, time = dndTime;
     vec3 own = fract(sin(vec3(piece + 1.0) * vec3(12.9898, 78.233, 37.719)) * 43758.5453);
     ${orbitFeels(set) ? `float hit = dndHitHard * exp(-clamp(time - dndHitAt, 0.0, 99.0) * ${HIT_FADE.toFixed(1)});` : ""}
+    ${orbitPokes(set) ? "float poke = clamp(time - dndPokeAt, 0.0, 9999.0);" : ""}
     ${KINDS[set] && uses(set, "kind") ? "float kind = dndKind;" : ""}
     ${orbitNotices(set) ? NEAR_WORDS : ""}
     ${orbitMinds(set) ? "float hurt = dndHurt;" : ""}
+    ${orbitReacts(set) ? `float landed = clamp(time - dndMoodAt, -1.0, 9999.0);
+    float best = max(dndMood, 0.0) * smoothstep(0.05, 0.5, landed), worst = max(-dndMood, 0.0) * smoothstep(0.3, 1.8, landed);` : ""}
     float turn = (part * 6.28318) + (time * 0.6), far = 1.3, high = 0.0, spin = 0.0, grow = 1.0, level = 1.0, stretch = 0.0, sway = 0.15;
-    float rough = 0.4, metal = 0.0;
+    float slack = 0.0, curl = 0.0, lift = 0.0, rough = 0.4, metal = 0.0;
     vec3 paint = vec3(0.5), shine = vec3(0.0), glow = vec3(0.0);
     { ${glsl(ORBITS[set])} }
     dndPaint = clamp(paint, 0.0, 1.0);
@@ -99,7 +120,7 @@ const WHERE = (set, tendril) => /* glsl */`
 export function addOrbit(shader, set, { count, size, reach, tendril }, time, glowOnly) {
   Object.assign(shader.uniforms, { dndTime: time, dndPieces: { value: count }, dndSize: { value: size }, dndReach: { value: reach } });
   const passed = "varying vec3 dndPaint, dndShine, dndSpill;\nvarying vec2 dndSurface;\n";
-  shader.vertexShader = `uniform float dndTime, dndPieces, dndSize, dndReach${orbitFeels(set) ? ", dndHitAt, dndHitHard" : ""};${
+  shader.vertexShader = `uniform float dndTime, dndPieces, dndSize, dndReach${orbitReacts(set) ? ", dndMood, dndMoodAt" : ""}${orbitFeels(set) ? ", dndHitAt, dndHitHard" : ""}${orbitPokes(set) ? ", dndPokeAt" : ""};${
     KINDS[set] && uses(set, "kind") ? KIND : ""}${orbitNotices(set) ? NEAR : ""}${orbitMinds(set) ? HURT : ""}\n${tendril ? PATH : ""}${passed}${shader.vertexShader}`
     .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>${WHERE(set, tendril)}
     objectNormal = dndFaces * objectNormal;`)

@@ -2,7 +2,7 @@ import { offer, systemId } from "./dice.mjs";
 import { HIT_FADE, HURT, KIND, KNOCKS, LIVELY, NEAR, NEAR_WORDS, POKES, SURFACE, TOOLS, asks, glsl } from "./glsl.mjs";
 import { BENDS, KINDS, ORBITS } from "./looks/extras.mjs";
 import { CODE } from "./looks/index.mjs";
-import { addOrbit, isOrbit, orbitFeels, orbitGlows, orbitMinds, orbitNotices } from "./orbits.mjs";
+import { addOrbit, isOrbit, orbitFeels, orbitGlows, orbitMinds, orbitNotices, orbitPokes } from "./orbits.mjs";
 import { classNumber, crestLoader } from "./pictures.mjs";
 
 /** What moves on every set, by set. scripts/looks/index.mjs says how they're written. */
@@ -12,8 +12,8 @@ export const LOOKS = Object.fromEntries(Object.entries(CODE).map(([set, code]) =
 export const glows = set => /\bglow =/.test(LOOKS[set]);
 
 /** Whether a set's look, or its bend, goes by what's near it on the table. */
-const looksRound = set => asks(LOOKS[set], "dnd(Near|Toward|Close|Kin|Together)");
-const bendsRound = set => asks(BENDS[set], "near|toward|close|kin|together");
+const looksRound = set => asks(LOOKS[set], "dnd(Near|Toward|Close|Kin|Together|Grab|Luck|Still)");
+const bendsRound = set => asks(BENDS[set], "near|toward|close|kin|together|grab");
 
 /** Whether a set's dice notice others on the table. */
 export const notices = set => looksRound(set) || bendsRound(set) || orbitNotices(set);
@@ -31,14 +31,14 @@ export const moves = set => /\btime\b/.test(LOOKS[set]) || !!BENDS[set] || !!ORB
 /** Whether a set's look has its own way to react to what its die rolled. */
 const ownWay = set => /\bdnd(Best|Mood|Since|Worst)\b/.test(LOOKS[set]);
 
-/** Whether a set's dice react to what they roll: those with their own way, and all that glow. */
-export const reacts = set => ownWay(set) || glows(set);
+/** Whether a set's dice react to what they roll: all but those that never move. */
+export const reacts = set => ownWay(set) || glows(set) || moves(set);
 
 /** Whether a set's look says what it's made of. */
 const surfaced = set => /\bdnd(Metal|Rough)\b/.test(LOOKS[set]);
 
 /** Whether a set's dice flash when they hit something. */
-export const flashes = set => /\bdndHit\b/.test(LOOKS[set]);
+export const flashes = set => /\bdndHit(At|Hard)?\b/.test(LOOKS[set]);
 
 /** Whether a set's dice do anything when they hit something: flash, bend, or move what orbits them. */
 export const feels = set => flashes(set) || !!BENDS[set] || orbitFeels(set);
@@ -47,7 +47,7 @@ export const feels = set => flashes(set) || !!BENDS[set] || orbitFeels(set);
 const seesPokes = set => /\bdndPoke\b/.test(LOOKS[set]);
 
 /** Whether a set's dice do anything when they're clicked. */
-export const pokes = set => seesPokes(set) || /\bpoke\b/.test(BENDS[set] ?? "");
+export const pokes = set => seesPokes(set) || /\bpoke\b/.test(BENDS[set] ?? "") || orbitPokes(set);
 
 /** Whether a set's kinds bend in their own ways. */
 const bendsByKind = set => !!KINDS[set] && /\bkind\b/.test(BENDS[set] ?? "");
@@ -59,6 +59,21 @@ const SWELL = /* glsl */`
       rim *= dndSwell;
       glow *= dndSwell;
       paint *= 1.0 - (0.35 * dndWorst);`;
+
+/**
+ * What the other sets do if they have no way of their own. A bright gleam crosses the die as it lands on its highest number, and again
+ * every few seconds, with its edges lit. On its lowest, the colour drains out of it.
+ */
+const GLEAM = /* glsl */`
+      float dndSweep = (mod(max(dndSince, 0.0), 3.4) - 0.9) - dot(normalize(dndSpot), vec3(0.48, 0.60, 0.64));
+      float dndGleam = smoothstep(0.26, 0.02, abs(dndSweep)) * dndBest;
+      paint *= 1.0 + (0.20 * dndBest);
+      paint = mix(paint, (paint * 1.4) + vec3(0.30, 0.26, 0.18), dndGleam);
+      shine += (vec3(1.0, 0.86, 0.58) * 0.45 * dndGleam) + (paint * 0.8 * dndBest * exp(-dndSince * 3.0));
+      rim += vec3(1.0, 0.62, 0.18) * dndBest * (0.30 + dndGleam);
+      paint = mix(paint, vec3(dot(paint, vec3(0.30, 0.59, 0.11)) * 0.55), dndWorst * 0.9);
+      shine *= 1.0 - (0.9 * dndWorst);
+      rim *= 1.0 - (0.9 * dndWorst);`;
 
 // How long to leave between pictures when nothing else is moving, in milliseconds
 const REDRAW = 50;
@@ -85,11 +100,20 @@ const GLOW_ONLY = /* glsl */`if ( diceGlowPass() ) {
  */
 const hasLook = material => material.userData?.reach > 0;
 
+/**
+ * How far the middle of each shape of die is from the side it lands on, by how far the middle of that side is from its edges, which is
+ * what the models say. They're the d10, d20, d8, d12, d6, d4 and d2.
+ */
+const FEET = [[29.242, 60.4], [30.353, 79.5], [40.825, 57.7], [44.201, 71.5], [51.962, 52], [56.569, 40], [90, 7]];
+
+/** How far a die's middle is above the table once it's lying on it. */
+export const footOf = reach => FEET.toSorted((a, b) => Math.abs(a[0] - reach) - Math.abs(b[0] - reach))[0][1];
+
 /** What moves a set's shape. The look stays where it was on the die, and moves with it. */
 const bend = set => !BENDS[set] ? "" : /* glsl */`
     {
       vec3 at = transformed, up = normalize((inverse(modelMatrix) * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-      float time = dndTime, size = dndReach, since = clamp(time - dndHitAt, 0.0, 99.0);
+      float time = dndTime, size = dndReach, foot = dndFoot, since = clamp(time - dndHitAt, 0.0, 99.0);
       float hit = dndHitHard * exp(-since * ${HIT_FADE.toFixed(1)});
       ${pokes(set) ? "float poke = clamp(time - dndPokeAt, 0.0, 9999.0);" : ""}
       ${bendsByKind(set) ? "float kind = dndKind;" : ""}
@@ -114,7 +138,8 @@ const bend = set => !BENDS[set] ? "" : /* glsl */`
 export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
   Object.assign(shader.uniforms, { dndTime: time, dndIcons: icons, dndCrests: crests, dndReach: { value: reach }, dndLow: { value: low },
     dndClass: { value: Math.max(0, classNumber(set)) } });
-  const senses = BENDS[set] ? `uniform float dndTime, dndReach, dndHitAt, dndHitHard${pokes(set) ? ", dndPokeAt" : ""};${bendsByKind(set) ? KIND : ""}${bendsRound(set) ? NEAR : ""}${bendsHurt(set) ? HURT : ""}\n` : "";
+  if ( BENDS[set] ) shader.uniforms.dndFoot = { value: footOf(reach) };
+  const senses = BENDS[set] ? `uniform float dndTime, dndReach, dndFoot, dndHitAt, dndHitHard${pokes(set) ? ", dndPokeAt" : ""};${bendsByKind(set) ? KIND : ""}${bendsRound(set) ? NEAR : ""}${bendsHurt(set) ? HURT : ""}\n` : "";
   shader.vertexShader = `${senses}varying vec3 dndSpot;\nvarying vec3 dndEye;\nvarying vec2 dndPlaceOnMap;\n${shader.vertexShader}`
     .replace("#include <begin_vertex>", `#include <begin_vertex>
     dndSpot = position;
@@ -146,7 +171,7 @@ export function addLook(shader, set, { reach, low }, { time, icons, crests }) {
       dndWorst = max(-dndMood, 0.0) * smoothstep(0.3, 1.8, dndSince);` : ""}
       ${flashes(set) ? `dndHit = dndHitHard * exp(-clamp(time - dndHitAt, 0.0, 99.0) * ${HIT_FADE.toFixed(1)});` : ""}
       ${seesPokes(set) ? "dndPoke = clamp(time - dndPokeAt, 0.0, 9999.0);" : ""}
-      { ${LOOKS[set]} }${reacts(set) && !ownWay(set) ? SWELL : ""}
+      { ${LOOKS[set]} }${ownWay(set) || !reacts(set) ? "" : glows(set) ? SWELL : GLEAM}
       ${ownWay(set) ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * 0.35), dndDrained);" : ""}
       diffuseColor.rgb = mix(diffuseColor.rgb, clamp(paint, 0.0, 1.0), dndRoom);
       totalEmissiveRadiance += (max(shine, 0.0) * dndRoom) + (rim * dndSeam * 0.6);

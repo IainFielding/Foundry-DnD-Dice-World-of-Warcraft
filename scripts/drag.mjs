@@ -1,6 +1,6 @@
 /**
  * Lets some sets' tendrils drag the die they've caught closer, once everything has landed. It slides without turning, so what it rolled
- * can't change. It moves other players' dice too, so it's off until whoever rolls turns it on for the set, in Dice So Nice's settings.
+ * can't change. It moves other players' dice too. Whoever rolls can turn it on or off for the set, in Dice So Nice's settings.
  *
  * They never drag a hidden roll, dice that stay on the table for players to pick up, or one that's leaning on another. Hidden rolls and
  * dice that stay still don't drag any, and nothing is dragged for a player with Foundry's Photosensitive Mode on.
@@ -11,14 +11,15 @@ import { DRAGS } from "./looks/extras.mjs";
 
 // These are all against how far a die reaches from its middle, so at 2 they touch
 const NEAREST = 2.2;            // How close it's dragged
-const FURTHEST = 6.5;           // From how far. Tendrils have reached all the way by here
+export const FURTHEST = 6.5;    // From how far. Tendrils have reached all the way by here
 const SPEED = 1.2;              // How far it goes in a second
 const LEANING = 1.15;           // One that's higher than this is on top of another
 // How long it's held before it's dragged, in seconds, and how often Dice So Nice is told where it is
 const HOLD = 0.8;
 const TELL = 0.1;
 
-const hidden = dice => !!(dice.options?.ghost || dice.options?.secret);
+// Dice So Nice shows a private roll only to those who may see it, so that needn't be left out
+const hidden = dice => !!dice.options?.ghost;
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
@@ -26,7 +27,7 @@ const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  * @param {object} factory                    Dice So Nice's `DiceFactory`.
  * @param {(key: string) => string} localize
  */
-export const offerDrag = (factory, localize) => offer(factory, DRAGS, "drag", localize("SOGROM_DND_DICE.Drag.Name"), () => false);
+export const offerDrag = (factory, localize) => offer(factory, Object.keys(DRAGS), "drag", localize("SOGROM_DND_DICE.Drag.Name"));
 
 /**
  * Where a die is dragged to next.
@@ -56,8 +57,8 @@ export function dragged(at, to, rest, size, step) {
 export function useDrag(dice3d) {
   const clock = dice3d.uniforms?.time;
   if ( !clock ) return;
-  for ( const set of DRAGS ) dice3d.DiceFactory?.systems?.get(systemId(set))?.on?.(0, ({ dice } = {}) => {
-    if ( !dice || hidden(dice) || dice.userData?.persistent || calm() || !leftOn(dice, "drag", false) || !leftOn(dice, "animate") ) return;
+  for ( const set of Object.keys(DRAGS) ) dice3d.DiceFactory?.systems?.get(systemId(set))?.on?.(0, ({ dice } = {}) => {
+    if ( !dice || hidden(dice) || dice.userData?.persistent || calm() || !leftOn(dice, "drag") || !leftOn(dice, "animate") ) return;
     pull(dice3d, dice, clock);
   });
 }

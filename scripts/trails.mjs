@@ -114,9 +114,6 @@ const FRAGMENT = /* glsl */`
 /** Whether any set leaves something. */
 export const HAS_TRAILS = Object.keys(TRAILS).length > 0;
 
-/** Whether a set leaves its trail until a player chooses. */
-export const startsOn = set => !TRAILS[set].off;
-
 /**
  * The trail one of a set's kinds leaves, or null if that kind leaves none.
  * @param {object} trail   One of {@link TRAILS}.
@@ -202,11 +199,11 @@ export class Marks {
 }
 
 /**
- * Add the choice to the options of each set with a trail, in Dice So Nice's settings. It starts on, unless the set says otherwise.
+ * Add the choice to the options of each set with a trail, in Dice So Nice's settings. They don't leave it until it's turned on.
  * @param {object} factory                    Dice So Nice's `DiceFactory`.
  * @param {(key: string) => string} localize
  */
-export const offerTrails = (factory, localize) => offer(factory, Object.keys(TRAILS), "trail", localize("SOGROM_DND_DICE.Trail.Name"), startsOn);
+export const offerTrails = (factory, localize) => offer(factory, Object.keys(TRAILS), "trail", localize("SOGROM_DND_DICE.Trail.Name"));
 
 /**
  * Make those sets' dice leave their marks. If Dice So Nice has changed too much for that, they just don't.
@@ -271,7 +268,7 @@ export function useTrails(dice3d, redraw, icons, three) {
     system.on(0, ({ dice } = {}) => {
       const scene = dice3d.box?.scene;
       // A hidden roll gives nothing away
-      if ( !scene || !dice?.parent || dice.options?.ghost || dice.options?.secret || !leftOn(dice, "trail", startsOn(set)) ) return;
+      if ( !scene || !dice?.parent || dice.options?.ghost || !leftOn(dice, "trail") ) return;
       const own = trailOf(trail, leftOn(dice, "kind", 0));
       if ( !own ) return;
       const size = dice3d.box.dicefactory?.baseScale ?? dice3d.DiceFactory.baseScale;

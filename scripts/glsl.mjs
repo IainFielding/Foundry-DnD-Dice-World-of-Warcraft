@@ -54,10 +54,14 @@ export const NEAR = /* glsl */`
   uniform float dndClose;       // How close it is, from 0 to 1, when they touch
   uniform float dndApart;       // How far off its middle is, in the table's units. Only tendrils use this
   uniform float dndKin;         // How close the nearest of the same set is
-  uniform float dndTogether;    // How long there's been one of those about, in seconds. It goes slower the further off it is`;
+  uniform float dndTogether;    // How long there's been one of those about, in seconds. It goes slower the further off it is
+  uniform float dndGrab;        // From 0 to 1, as it grabs the nearest once everything has landed. It's 0 while any roll
+  uniform vec4 dndLag;          // How far behind two points that trail after it are, one tied to the other, against how far the die reaches
+  uniform float dndLuck;        // From 0 to 1, and different each time it's thrown. It's 0 for dice that stay still
+  uniform float dndStill;       // From 0 while it rolls to 1 once it has lain still a while. It never jumps`;
 
 /** The same, by the shorter names that bends and orbits use. */
-export const NEAR_WORDS = "float toward = dndToward, close = dndClose, kin = dndKin, together = dndTogether; vec3 near = dndNear;";
+export const NEAR_WORDS = "float toward = dndToward, close = dndClose, kin = dndKin, together = dndTogether, grab = dndGrab; vec4 lag = dndLag; vec3 near = dndNear;";
 
 /** How hurt the character of whoever rolled it is, for the sets that show it. It's left out of the others' shaders. */
 export const HURT = /* glsl */`
